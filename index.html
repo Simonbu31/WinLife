@@ -1079,6 +1079,7 @@
     height: 1px;
     background: var(--text-dim);
   }
+  .ob-list-item-body { flex: 1; min-width: 0; }
   .ob-list-item-text { font-size: 13px; color: var(--text-primary); }
   .ob-list-item-sub  { font-size: 11px; color: var(--text-dim); font-family: var(--font-mono); }
   .ob-drag-handle {
@@ -1098,6 +1099,31 @@
     transition: color var(--transition);
   }
   .ob-list-remove:hover { color: var(--text-primary); }
+  .ob-list-edit {
+    margin-left: auto;
+    background: none; border: none; color: var(--text-dim);
+    cursor: pointer; font-size: 13px; padding: 2px 6px;
+    transition: color var(--transition);
+  }
+  .ob-list-edit:hover { color: var(--text-primary); }
+  .ob-list-edit + .ob-list-remove { margin-left: 0; }
+  .ob-list-edit-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .ob-list-edit-form .ob-edit-label { flex: 2; min-width: 0; }
+  .ob-list-edit-form .ob-edit-sub   { flex: 2; min-width: 0; }
+  .ob-list-edit-form .ob-edit-xp    { flex: 0 0 60px; min-width: 0; }
+  .ob-edit-save, .ob-edit-cancel {
+    flex-shrink: 0;
+    background: none; border: none; color: var(--text-dim);
+    cursor: pointer; font-size: 14px; padding: 2px 6px;
+    transition: color var(--transition);
+  }
+  .ob-edit-save:hover { color: var(--amber); }
+  .ob-edit-cancel:hover { color: var(--text-primary); }
 
   .ob-btn {
     margin-top: 8px;
@@ -1585,7 +1611,7 @@
   </div>
 </div>
 
-<div class="onboarding-overlay" id="authOverlay">
+<div class="onboarding-overlay hidden" id="authOverlay">
   <div class="ob-screen active">
     <div class="ob-inner">
       <div class="ob-eyebrow">WinLife</div>
@@ -1603,7 +1629,7 @@
   </div>
 </div>
 
-<div class="onboarding-overlay" id="onboardingOverlay">
+<div class="onboarding-overlay hidden" id="onboardingOverlay">
 
   <!-- Screen 1: Name -->
   <div class="ob-screen active" id="obName">
@@ -2064,22 +2090,56 @@ function slugify(str, existingIds) {
   return slug;
 }
 
-function renderList(listEl, items, onRemove, onReorder) {
+function escAttr(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+// editConfig (optional): { fields: ['label','sub','xp'], onSave: (i, values) => void }
+// fields controls which inputs the pencil button reveals; onSave receives only those keys.
+function renderList(listEl, items, onRemove, onReorder, editConfig) {
   listEl.innerHTML = '';
   items.forEach((item, i) => {
     const el = document.createElement('div');
     el.className = 'ob-list-item';
     if (item.id) el.dataset.id = item.id;
-    el.innerHTML = `
-      ${onReorder ? '<span class="ob-drag-handle">⠿</span>' : ''}
-      <div>
-        <div class="ob-list-item-text">${item.label}</div>
-        ${item.sub ? `<div class="ob-list-item-sub">${item.sub}</div>` : ''}
-      </div>
-      <button class="ob-list-remove" data-i="${i}">✕</button>
-    `;
-    el.querySelector('.ob-list-remove').addEventListener('click', () => onRemove(i));
-    if (onReorder) attachDragHandle(el.querySelector('.ob-drag-handle'), el, listEl, onReorder);
+
+    function renderDisplay() {
+      el.innerHTML = `
+        ${onReorder ? '<span class="ob-drag-handle">⠿</span>' : ''}
+        <div class="ob-list-item-body">
+          <div class="ob-list-item-text">${item.label}</div>
+          ${item.sub ? `<div class="ob-list-item-sub">${item.sub}</div>` : ''}
+        </div>
+        ${editConfig ? '<button class="ob-list-edit" title="Edit">✎</button>' : ''}
+        <button class="ob-list-remove" data-i="${i}">✕</button>
+      `;
+      el.querySelector('.ob-list-remove').addEventListener('click', () => onRemove(i));
+      if (editConfig) el.querySelector('.ob-list-edit').addEventListener('click', renderEdit);
+      if (onReorder) attachDragHandle(el.querySelector('.ob-drag-handle'), el, listEl, onReorder);
+    }
+
+    function renderEdit() {
+      const fields = editConfig.fields;
+      el.innerHTML = `
+        <div class="ob-list-edit-form">
+          ${fields.includes('label') ? `<input class="ob-input ob-input-sm ob-edit-label" type="text" maxlength="60" value="${escAttr(item.label)}">` : ''}
+          ${fields.includes('sub') ? `<input class="ob-input ob-input-sm ob-edit-sub" type="text" maxlength="60" placeholder="Optional note" value="${escAttr(item.sub || '')}">` : ''}
+          ${fields.includes('xp') ? `<input class="ob-input ob-input-sm ob-edit-xp" type="number" min="1" max="5000" value="${escAttr(item.xp)}">` : ''}
+          <button class="ob-edit-save" title="Save">✓</button>
+          <button class="ob-edit-cancel" title="Cancel">✕</button>
+        </div>
+      `;
+      el.querySelector('.ob-edit-save').addEventListener('click', () => {
+        const values = {};
+        if (fields.includes('label')) values.label = el.querySelector('.ob-edit-label').value.trim() || item.label;
+        if (fields.includes('sub')) values.sub = el.querySelector('.ob-edit-sub').value.trim();
+        if (fields.includes('xp')) values.xp = Math.max(1, parseInt(el.querySelector('.ob-edit-xp').value, 10) || item.xp);
+        editConfig.onSave(i, values);
+      });
+      el.querySelector('.ob-edit-cancel').addEventListener('click', renderDisplay);
+    }
+
+    renderDisplay();
     listEl.appendChild(el);
   });
 }
@@ -3471,6 +3531,7 @@ function getHabitDefs() { return getDefinitions().habits; }
    ================================================================ */
 function runOnboarding(onComplete) {
   const overlay = document.getElementById('onboardingOverlay');
+  overlay.classList.remove('hidden');
 
   let playerName    = '';
   let referralCode  = '';
@@ -4213,13 +4274,21 @@ function init() {
     rerender();
   }
 
+  function editHabitInPlace(id, values) {
+    const habit = editHabitsState.habits.find(h => h.id === id);
+    Object.assign(habit, values);
+  }
+
   function renderEditRoutines() {
     const routines = editHabitsState.habits.filter(h => h.section === 'routines');
     renderList(editRoutineList, routines, (i) => {
       const id = routines[i].id;
       editHabitsState.habits = editHabitsState.habits.filter(h => h.id !== id);
       renderEditRoutines();
-    }, () => reorderHabitsSection(editRoutineList, 'routines', renderEditRoutines));
+    }, () => reorderHabitsSection(editRoutineList, 'routines', renderEditRoutines), {
+      fields: ['label', 'sub', 'xp'],
+      onSave: (i, values) => { editHabitInPlace(routines[i].id, values); renderEditRoutines(); },
+    });
   }
 
   function renderEditOutput() {
@@ -4228,7 +4297,10 @@ function init() {
       const id = output[i].id;
       editHabitsState.habits = editHabitsState.habits.filter(h => h.id !== id);
       renderEditOutput();
-    }, () => reorderHabitsSection(editOutputList, 'content', renderEditOutput));
+    }, () => reorderHabitsSection(editOutputList, 'content', renderEditOutput), {
+      fields: ['label', 'sub', 'xp'],
+      onSave: (i, values) => { editHabitInPlace(output[i].id, values); renderEditOutput(); },
+    });
   }
 
   function openHabitsEditor() {
@@ -4355,10 +4427,17 @@ function init() {
 
       function refreshList() {
         const missionsInCol = editGoalsState.missions.filter(m => m.column === col.key);
-        renderList(listEl, missionsInCol.map(m => ({ label: m.label, sub: missionSubLabel(m) })), (i) => {
+        renderList(listEl, missionsInCol.map(m => ({ label: m.label, sub: missionSubLabel(m), xp: m.xp })), (i) => {
           const id = missionsInCol[i].id;
           editGoalsState.missions = editGoalsState.missions.filter(m => m.id !== id);
           refreshList();
+        }, null, {
+          fields: ['label', 'xp'],
+          onSave: (i, values) => {
+            const mission = editGoalsState.missions.find(m => m.id === missionsInCol[i].id);
+            Object.assign(mission, values);
+            refreshList();
+          },
         });
       }
 
@@ -4465,6 +4544,7 @@ function init() {
    ================================================================ */
 async function runAuth(onComplete) {
   const overlay  = document.getElementById('authOverlay');
+  overlay.classList.remove('hidden');
   const title    = document.getElementById('authTitle');
   const sub      = document.getElementById('authSub');
   const emailEl  = document.getElementById('authEmail');
