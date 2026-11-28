@@ -6,6 +6,39 @@
 <title>WinLife</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+  /* ================================================================
+     ANALYTICS (PostHog)
+     Anonymous usage stats only: app opens + a few core events.
+     No autocapture, no session replay. Leave POSTHOG_KEY empty to
+     disable analytics completely (every call becomes a no-op).
+     ================================================================ */
+  const POSTHOG_KEY  = 'phc_wsyDBQDfgDWUZ95cCAKMqPnhKDmKrPh39FMN4xvVue2D';
+  const POSTHOG_HOST = 'https://eu.i.posthog.com';
+  window.track = function (event, props) {
+    try { if (window.posthog && window.posthog.__loaded) window.posthog.capture(event, props); } catch (_) {}
+  };
+  window.initAnalytics = function () {
+    if (!POSTHOG_KEY || !window.posthog) return;
+    const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    window.posthog.init(POSTHOG_KEY, {
+      api_host: POSTHOG_HOST,
+      person_profiles: 'identified_only',
+      autocapture: false,
+      capture_pageview: false,
+      capture_pageleave: false,
+      disable_session_recording: true,
+      loaded: function (ph) {
+        ph.register({ app: 'winlife', platform: isNative ? 'ios' : 'web' });
+        ph.capture('app_opened');
+      },
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') window.track('app_opened');
+    });
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/posthog-js@1.447.6/dist/array.full.js" async onload="initAnalytics()"></script>
+<script>
   // Only load the native notifications/purchases bridges inside the WinLife
   // app shell - these files reference a Capacitor-only global and would
   // throw on plain web.
@@ -3099,6 +3132,7 @@ function handleClick(e, state, onCommit, onRender) {
   // backfilling yesterday right after completing today) always builds on
   // this result instead of a stale pre-completion snapshot.
   onCommit({ player, habits, log });
+  track('habit_completed', { all_done_today: allDone, level_up: levelsGained > 0 });
   showXPPopup(habit.xp, card);
 
   card.classList.add('sliding-out');
