@@ -1277,6 +1277,8 @@
   }
   .paywall-feature { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--text-secondary); }
   .paywall-feature::before { content: '✓'; color: var(--amber); font-family: var(--font-mono); }
+  .paywall-trial-note { margin: -4px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-dim); text-align: center; }
+  .paywall-trial-note:empty { display: none; }
   .paywall-legal {
     font-family: var(--font-mono);
     font-size: 9px;
@@ -1791,6 +1793,7 @@
       <div class="paywall-error" id="paywallError"></div>
 
       <button class="ob-btn" id="paywallSubscribeBtn">Continue -&gt;</button>
+      <p class="paywall-trial-note" id="paywallTrialNote"></p>
       <button class="ob-skip" id="paywallRedeemCodeBtn">Have an offer code?</button>
       <button class="ob-skip" id="paywallRestoreBtn">Restore purchases</button>
 
@@ -2521,13 +2524,43 @@ async function loadPaywallPrices() {
       productIdentifiers: [IAP_PRODUCTS.monthly, IAP_PRODUCTS.yearly],
       productType: 'subs',
     });
+    // StoreKit lists the intro offer whether or not this Apple ID already
+    // used it, so skip the trial copy on devices that have subscribed
+    // before (Apple's own purchase sheet stays the final word either way).
+    const subscribedBefore = localStorage.getItem(KEYS.premium) !== null;
     products.forEach((p) => {
       const priceEl = document.querySelector(`[data-price="${p.identifier}"]`);
       const subEl   = document.querySelector(`[data-price-sub="${p.identifier}"]`);
+      const unit    = p.identifier === IAP_PRODUCTS.yearly ? 'year' : 'month';
+      const trial   = subscribedBefore ? null : freeTrialFromProduct(p);
+      if (trial) paywallTrialInfo[p.identifier] = { ...trial, priceString: p.priceString, unit };
+      else delete paywallTrialInfo[p.identifier];
       if (priceEl) priceEl.textContent = p.priceString;
-      if (subEl) subEl.textContent = p.identifier === IAP_PRODUCTS.yearly ? `${p.priceString} / year` : 'Billed monthly';
+      if (subEl) {
+        subEl.textContent = trial
+          ? `${trial.length} free, then ${p.priceString} / ${unit}`
+          : (unit === 'year' ? `${p.priceString} / year` : 'Billed monthly');
+      }
     });
   } catch(e) { console.warn('loadPaywallPrices failed:', e.message); }
+}
+
+// Free-trial intro offers per product id, filled by loadPaywallPrices():
+// { label: 'week', length: '1 week' }
+const paywallTrialInfo = {};
+
+// Returns { label, length } for a free-trial intro offer, else null.
+// paymentMode 0 = free trial (StoreKit SKProductDiscount convention).
+function freeTrialFromProduct(p) {
+  const intro = p && p.introductoryPrice;
+  if (!intro || intro.paymentMode !== 0) return null;
+  const per = intro.subscriptionPeriod || {};
+  const unitName = per.unitString || ['day', 'week', 'month', 'year'][per.unit] || 'day';
+  const count = (per.numberOfUnits || 1) * (intro.numberOfPeriods || 1);
+  return {
+    label: count === 1 ? unitName : `${count} ${unitName}s`,
+    length: count === 1 ? `1 ${unitName}` : `${count} ${unitName}s`,
+  };
 }
 
 // True if the free 90-day cap actually hid real history (not just "no data
@@ -4205,10 +4238,22 @@ function init() {
   const paywallError       = document.getElementById('paywallError');
   let paywallSelectedProduct = IAP_PRODUCTS.yearly; // pre-selected as the default plan
 
+  // Button + note follow the selected plan: "Start free week" only when
+  // that plan currently has a free-trial intro offer (see loadPaywallPrices).
+  function updatePaywallCta() {
+    const trial = paywallTrialInfo[paywallSelectedProduct];
+    const note  = document.getElementById('paywallTrialNote');
+    paywallSubscribeBtn.textContent = trial ? `Start free ${trial.label} ->` : 'Continue ->';
+    note.textContent = trial
+      ? `Free for ${trial.length}, then ${trial.priceString} / ${trial.unit}. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends and you won't be charged.`
+      : '';
+  }
+
   function syncPaywallSelection() {
     paywallPlans.querySelectorAll('.paywall-plan').forEach((el) => {
       el.classList.toggle('selected', el.dataset.product === paywallSelectedProduct);
     });
+    updatePaywallCta();
   }
   syncPaywallSelection();
 
@@ -4222,7 +4267,7 @@ function init() {
   function openPaywall() {
     paywallError.textContent = '';
     paywallOverlay.classList.remove('hidden');
-    loadPaywallPrices();
+    loadPaywallPrices().then(updatePaywallCta);
   }
   function closePaywall() { paywallOverlay.classList.add('hidden'); }
 
@@ -4252,7 +4297,7 @@ function init() {
     } catch(e) {
       paywallError.textContent = e.message || 'Purchase failed. Please try again.';
     } finally {
-      paywallSubscribeBtn.textContent = 'Continue ->';
+      updatePaywallCta();
       paywallSubscribeBtn.disabled = false;
     }
   });
