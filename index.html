@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="background:#111110">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -1015,6 +1015,8 @@
   #authOverlay { z-index: 1100; display: flex; }
   #authOverlay.hidden { display: none; }
 
+  .missions-empty { grid-column: 1 / -1; padding: 24px 4px; display: flex; flex-direction: column; gap: 16px; color: var(--text-dim); font-size: 15px; line-height: 1.5; }
+  .missions-empty .ob-btn { align-self: flex-start; }
   .ob-screen { display: none; width: 100%; }
   .ob-screen.active { display: flex; justify-content: center; }
 
@@ -1574,7 +1576,7 @@
 <div class="page" id="pageMissions">
 <main class="main missions-main">
   <div class="missions-header">
-    <h2 class="missions-title">Missions 2026</h2>
+    <h2 class="missions-title" id="missionsTitle">Missions 2026</h2>
     <span class="missions-sub" id="missionsMeta">0 / 0 complete</span>
   </div>
   <div class="missions-grid" id="missionsGrid"></div>
@@ -1817,7 +1819,7 @@
     <div class="settings-title" style="margin-top:8px">Notifications</div>
     <button class="settings-action" id="reminderBtn" style="display:flex; justify-content:space-between; align-items:center;">
       <span>🔔 Daily Reminder</span>
-      <span id="reminderStatus" style="color:var(--text-dim); font-size:10px;">Off</span>
+      <span id="reminderStatus" style="color:var(--text-dim); font-size:10px; margin-left:12px; white-space:nowrap;">Off</span>
     </button>
     <div class="settings-title" style="margin-top:8px">Account</div>
     <button class="settings-action" id="signOutBtn">→ Sign out</button>
@@ -2089,6 +2091,10 @@ const KEYS = {
   referral:   'lifeRPG_referral', // { code, referredAt } - set once, see runOnboarding()/finish()
   premium:    'lifeRPG_premium',  // { active, expiresAt } - see refreshEntitlement()
 };
+
+// Device-only flags, deliberately kept out of KEYS (not synced/exported)
+const OFFLINE_KEY = 'lifeRPG_offline'; // '1' once the player chose "Play offline"
+let _isSignedIn = false;               // set by the entry point when a Supabase session exists
 
 /* ================================================================
    DEFINITIONS LOADER
@@ -3134,6 +3140,11 @@ function handleClick(e, state, onCommit, onRender) {
   onCommit({ player, habits, log });
   track('habit_completed', { all_done_today: allDone, level_up: levelsGained > 0 });
   showXPPopup(habit.xp, card);
+  // First-ever win is the moment to ask for notification permission
+  // (instead of right after onboarding, on top of the coach marks).
+  if (localStorage.getItem(REMINDER_KEY) === null) {
+    setTimeout(() => applyDefaultReminderIfNeeded().then(() => refreshStreakReminder(habits, log)), 1200);
+  }
 
   card.classList.add('sliding-out');
 
@@ -3283,6 +3294,18 @@ function renderMissions(missions, onUpdate) {
   const total = missionDefs.length;
   const done  = missionDefs.filter(m => missions[m.id]?.done).length;
   document.getElementById('missionsMeta').textContent = `${done} / ${total} complete`;
+  document.getElementById('missionsTitle').textContent = `Missions ${new Date().getFullYear()}`;
+
+  // Empty state: no goals yet -> explain and offer a way to add some
+  if (total === 0) {
+    grid.innerHTML = `<div class="missions-empty">
+      <p>No missions yet. Missions are your big goals for the year - each one is worth +500 XP when you finish it.</p>
+      <button class="ob-btn" id="missionsEmptyAddBtn">+ Add your first goal</button>
+    </div>`;
+    document.getElementById('missionsEmptyAddBtn').addEventListener('click', () => {
+      document.getElementById('editGoalsBtn').click();
+    });
+  }
 }
 
 /* ================================================================
@@ -3325,8 +3348,12 @@ function renderStatsTiles(series, habits) {
   const streak = Object.values(habits).reduce((m, h) => Math.max(m, h.streak || 0), 0);
   document.getElementById('statsTileStreak').textContent = streak + 'd';
 
-  const last7 = series.slice(-7);
-  const prev7 = series.slice(-14, -7);
+  // Only count days since the first tracked completion - otherwise a new
+  // player who did everything on day 1 sees "14%" (1 of 7 days).
+  const firstIdx = series.findIndex(d => d.completed > 0);
+  const tracked  = firstIdx === -1 ? [] : series.slice(firstIdx);
+  const last7 = tracked.slice(-7);
+  const prev7 = tracked.length > 7 ? tracked.slice(-14, -7) : [];
   const week7pct     = last7.length ? Math.round(100 * last7.reduce((s, d) => s + d.pct, 0) / last7.length) : 0;
   const prevWeek7pct = prev7.length ? Math.round(100 * prev7.reduce((s, d) => s + d.pct, 0) / prev7.length) : 0;
   document.getElementById('statsTileWeek').textContent = week7pct + '%';
@@ -3576,7 +3603,9 @@ function runOnboarding(onComplete) {
 
   // -- Helpers --------------------------------------------------
   function showScreen(id) {
-    document.querySelectorAll('.ob-screen').forEach(s => s.classList.remove('active'));
+    // Scope to the onboarding overlay only - the paywall reuses .ob-screen
+    // and must keep its own .active class (otherwise it opens blank).
+    overlay.querySelectorAll('.ob-screen').forEach(s => s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     window.scrollTo(0, 0);
   }
@@ -3728,12 +3757,13 @@ function runOnboarding(onComplete) {
 
   domainsNext.addEventListener('click', () => {
     renderMissionCols(); // defensive re-render in case columns are stale/empty
-    showScreen('obGoalsScreen');
+    // No domain picked -> the goals screen would be empty, so skip it
+    showScreen(selectedDomains.length ? 'obGoalsScreen' : 'obOutput');
   });
   domainsSkip.addEventListener('click', () => {
     selectedDomains = [];
     renderMissionCols();
-    showScreen('obGoalsScreen');
+    showScreen('obOutput');
   });
 
   // -- Screen 3: Goals per Domain --------------------------------
@@ -3890,7 +3920,12 @@ function init() {
   // Reminders: apply the "on at noon" default on first run, then make sure
   // today's streak-protection alert (if any) is scheduled even if the user
   // just opens the app without completing/skipping anything.
-  applyDefaultReminderIfNeeded().then(() => refreshStreakReminder(habits, log));
+  // Brand-new players (nothing completed yet) are asked later, on their
+  // first completed habit - see handleClick().
+  const hasCompletedAnything = Object.values(log).some(d => d && Object.values(d).some(v => v === true));
+  if (hasCompletedAnything || localStorage.getItem(REMINDER_KEY) !== null) {
+    applyDefaultReminderIfNeeded().then(() => refreshStreakReminder(habits, log));
+  }
 
   const onMissionUpdate = (xpAmount) => {
     const result = xpLogic.addXP(player, xpAmount);
@@ -3983,14 +4018,22 @@ function init() {
     label.textContent = isPremiumUser() ? '⭐ WinLife Pro — Manage' : '✨ Upgrade to WinLife Pro';
   }
 
-  function openSettings()  { settingsDrawer.classList.add('open'); settingsBackdrop.classList.add('open'); refreshPremiumBtn(); }
+  // Offline players have no account: offer "Sign in" instead of
+  // "Sign out" and hide "Delete Account".
+  function refreshAccountBtns() {
+    document.getElementById('signOutBtn').textContent = _isSignedIn ? '→ Sign out' : '→ Sign in to sync';
+    document.getElementById('deleteAccountBtn').style.display = _isSignedIn ? '' : 'none';
+  }
+
+  function openSettings()  { settingsDrawer.classList.add('open'); settingsBackdrop.classList.add('open'); refreshPremiumBtn(); refreshAccountBtns(); }
   function closeSettings() { settingsDrawer.classList.remove('open'); settingsBackdrop.classList.remove('open'); }
 
   settingsBtn.addEventListener('click', () => settingsDrawer.classList.contains('open') ? closeSettings() : openSettings());
   settingsBackdrop.addEventListener('click', closeSettings);
 
   document.getElementById('signOutBtn').addEventListener('click', async () => {
-    await sb.auth.signOut();
+    if (_isSignedIn && sb) await sb.auth.signOut();
+    localStorage.removeItem(OFFLINE_KEY); // next launch shows the sign-in screen
     closeSettings();
     location.reload();
   });
@@ -4495,6 +4538,11 @@ function init() {
 
   function openGoalsEditor() {
     editGoalsState = getEditableSetup();
+    // Players who skipped the domains step have no columns at all, which
+    // leaves nowhere to add a goal - seed one renamable column.
+    if (editGoalsState.columns.length === 0) {
+      editGoalsState.columns = [{ key: 'goals', label: 'Goals' }];
+    }
     goalsEditorError.textContent = '';
     renderEditGoalsColumns();
     goalsEditorModal.classList.remove('hidden');
@@ -4631,6 +4679,9 @@ async function runAuth(onComplete) {
   }
 
   skipBtn.addEventListener('click', () => {
+    // Remember the choice so offline players are not sent back to the
+    // sign-in screen on every launch (cleared again via Settings -> Sign in).
+    localStorage.setItem(OFFLINE_KEY, '1');
     overlay.classList.add('hidden');
     onComplete(false);
   });
@@ -4664,6 +4715,8 @@ async function runAuth(onComplete) {
         try { await sync.pull(); } catch(e) { console.warn('Pull failed:', e.message); }
       }
 
+      _isSignedIn = !!(result.data && result.data.session);
+      if (_isSignedIn) localStorage.removeItem(OFFLINE_KEY);
       overlay.classList.add('hidden');
       onComplete(true);
     } catch(e) {
@@ -4700,7 +4753,13 @@ async function runAuth(onComplete) {
     const { data: { session } } = await sb.auth.getSession();
     console.log('Session:', session);
     if (session) {
+      _isSignedIn = true;
+      localStorage.removeItem(OFFLINE_KEY);
       try { await sync.pull(); } catch(e) { console.warn('Pull failed, continuing:', e.message); }
+      authOverlay.classList.add('hidden');
+      startApp();
+    } else if (localStorage.getItem(OFFLINE_KEY)) {
+      // Player chose "Play offline" before - go straight into the app
       authOverlay.classList.add('hidden');
       startApp();
     } else {
