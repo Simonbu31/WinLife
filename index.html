@@ -971,8 +971,29 @@
 
   /* Heatmap */
   .stats-heatmap-wrap { overflow-x: auto; padding-bottom: 4px; }
-  .stats-heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; width: max-content; }
-  .stats-cell { width: 12px; height: 12px; border-radius: 2px; background: var(--bg-card); outline: 1px solid var(--border); }
+  .stats-heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 16px); gap: 4px; width: max-content; padding: 3px; }
+  .stats-cell { width: 16px; height: 16px; border-radius: 3px; background: var(--bg-card); outline: 1px solid var(--border); }
+  .stats-heatmap .stats-cell[data-key] { cursor: pointer; }
+  .stats-cell.is-today { box-shadow: 0 0 0 1.5px var(--amber); }
+  .stats-cell.is-selected { box-shadow: 0 0 0 2px var(--text-primary); }
+  .stats-heatmap-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .stats-heatmap-footer .stats-heatmap-legend { margin: 0; }
+  .stats-heatmap-hint { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); letter-spacing: 0.04em; }
+  .stats-day-card { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .stats-day-card:empty { display: none; }
+  .stats-day-title { font-family: var(--font-display); font-size: 20px; color: var(--text-primary); margin-bottom: 10px; }
+  .stats-day-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats-day-tile { background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 6px; text-align: center; }
+  .stats-day-note { margin-top: 10px; font-size: 13px; color: var(--text-dim); }
+  .stats-day-note.good { color: var(--sage); }
+  .stats-day-habits { list-style: none; margin: 12px 0 0; padding: 0; }
+  .stats-day-habit { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .stats-day-habit:last-child { border-bottom: 0; }
+  .stats-day-icon { width: 16px; text-align: center; font-family: var(--font-mono); }
+  .stats-day-label { flex: 1; color: var(--text-primary); }
+  .stats-day-xp { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+  .stats-day-habit.done .stats-day-icon, .stats-day-habit.done .stats-day-xp { color: var(--sage); }
+  .stats-day-habit.skipped .stats-day-label, .stats-day-habit.missed .stats-day-label { color: var(--text-dim); }
   .stats-cell[data-level="1"] { background: #3a331f; }
   .stats-cell[data-level="2"] { background: #5c4c2a; }
   .stats-cell[data-level="3"] { background: #8f7239; }
@@ -2942,6 +2963,12 @@ function showLevelUp(level) {
    Swipe right / tap elsewhere -> snap back
    Tap undo button -> reverse completion, slide card back to top
    ================================================================ */
+// Swipe tuning: px of movement before a direction is chosen, how much more
+// sideways than vertical a gesture must be, and the distance to skip.
+const SWIPE_DEAD_ZONE       = 10;
+const SWIPE_DIRECTION_RATIO = 1.8;
+const SKIP_SWIPE_MIN_PX     = 80;
+
 function attachSwipeListeners(list, getState, commitState, rerender) {
   let startX = 0, startY = 0, swipedRow = null, isDragging = false;
 
@@ -2974,8 +3001,13 @@ function attachSwipeListeners(list, getState, commitState, rerender) {
     if (!swipedRow) return;
     const dx = e.touches[0].clientX - startX;
     const dy = e.touches[0].clientY - startY;
-    // If more vertical than horizontal, let page scroll handle it
-    if (!isDragging && Math.abs(dy) > Math.abs(dx)) { swipedRow = null; return; }
+    if (!isDragging) {
+      // Decide the gesture only after a small dead zone, and only treat it as
+      // a swipe when it is clearly sideways - a slightly diagonal scroll
+      // used to lock in as a swipe and skip habits by accident.
+      if (Math.abs(dx) < SWIPE_DEAD_ZONE && Math.abs(dy) < SWIPE_DEAD_ZONE) return;
+      if (Math.abs(dx) < Math.abs(dy) * SWIPE_DIRECTION_RATIO) { swipedRow = null; return; }
+    }
     isDragging = true;
     if (window._setNavDragging) window._setNavDragging(true);
     const card = swipedRow.querySelector('.habit-card');
@@ -2992,12 +3024,16 @@ function attachSwipeListeners(list, getState, commitState, rerender) {
     card.style.transition = '';
     card.style.transform  = '';
     const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
     _swipeJustHappened = true;
     setTimeout(() => { _swipeJustHappened = false; }, 50);
-    if (dx < -48) {
+    // The finger may drift vertically mid-swipe; only act if the whole
+    // gesture still ended clearly sideways.
+    const sideways = Math.abs(dx) >= Math.abs(dy) * SWIPE_DIRECTION_RATIO;
+    if (sideways && dx < -48) {
       closeOthers(swipedRow);
       swipedRow.classList.add('swiped');
-    } else if (dx > 48 && card && !card.classList.contains('completed') && !card.classList.contains('skipped')) {
+    } else if (sideways && dx > SKIP_SWIPE_MIN_PX && card && !card.classList.contains('completed') && !card.classList.contains('skipped')) {
       const habitId = swipedRow.dataset.id;
       let { player, habits, log } = getState();
       ({ log, habits } = habitLogic.skip(log, habits, habitId));
@@ -3346,6 +3382,8 @@ function renderMissions(missions, onUpdate) {
    ================================================================ */
 let statsCurrentView   = 'heatmap';
 let statsCurrentSeries = null;
+let statsCurrentLog    = null; // log the Progress page was last rendered from (heatmap day card)
+let statsSelectedKey   = null; // heatmap day shown in the day card (defaults to today)
 
 function renderStatsPage(player, habits, log) {
   const habitDefs = getHabitDefs();
@@ -3355,6 +3393,7 @@ function renderStatsPage(player, habits, log) {
   const days = Number.isFinite(limit) ? limit : 365;
   const series = statsLogic.buildSeries(log, habitDefs, days);
   statsCurrentSeries = series;
+  statsCurrentLog = log;
 
   renderStatsTiles(series, habits);
   renderStatsView(series);
@@ -3451,6 +3490,10 @@ function renderStatsHeatmap(container, series) {
   const grid = document.createElement('div');
   grid.className = 'stats-heatmap';
 
+  // Selected day survives re-renders; defaults to today (like Timesy).
+  const todayKey = habitLogic.todayKey();
+  if (!statsSelectedKey || !series.some(d => d.dateKey === statsSelectedKey)) statsSelectedKey = todayKey;
+
   // Pad the front so columns align to calendar weeks, GitHub-style.
   const padStart = series[0].date.getDay();
   const cells = [...Array(padStart).fill(null), ...series];
@@ -3460,18 +3503,66 @@ function renderStatsHeatmap(container, series) {
     if (!d) { cell.style.visibility = 'hidden'; grid.appendChild(cell); return; }
     const level = d.total === 0 || d.pct === 0 ? 0 : d.pct < 0.35 ? 1 : d.pct < 0.65 ? 2 : d.pct < 0.9 ? 3 : 4;
     cell.dataset.level = level;
-    cell.title = `${d.date.toDateString()} - ${d.completed}/${d.total} done, ${d.xp} xp`;
+    cell.dataset.key = d.dateKey;
+    cell.setAttribute('role', 'button');
+    cell.setAttribute('aria-label', `${d.date.toDateString()}: ${d.completed} of ${d.total} done`);
+    if (d.dateKey === todayKey) cell.classList.add('is-today');
+    if (d.dateKey === statsSelectedKey) cell.classList.add('is-selected');
     grid.appendChild(cell);
   });
   wrap.appendChild(grid);
   container.appendChild(wrap);
+  // Start scrolled to the most recent weeks when the grid is wider than the screen
+  requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; });
 
-  const legend = document.createElement('div');
-  legend.className = 'stats-heatmap-legend';
-  legend.innerHTML = '<span>Less</span>' +
+  const footer = document.createElement('div');
+  footer.className = 'stats-heatmap-footer';
+  footer.innerHTML = '<span class="stats-heatmap-hint">Tap a day for details</span>' +
+    '<div class="stats-heatmap-legend"><span>Less</span>' +
     [0, 1, 2, 3, 4].map(l => `<div class="stats-cell" data-level="${l}"></div>`).join('') +
-    '<span>More</span>';
-  container.appendChild(legend);
+    '<span>More</span></div>';
+  container.appendChild(footer);
+
+  const dayCard = document.createElement('div');
+  dayCard.className = 'stats-day-card';
+  container.appendChild(dayCard);
+  renderStatsDayCard(dayCard, series.find(d => d.dateKey === statsSelectedKey));
+
+  grid.addEventListener('click', (e) => {
+    const cell = e.target.closest('.stats-cell[data-key]');
+    if (!cell) return;
+    statsSelectedKey = cell.dataset.key;
+    grid.querySelectorAll('.stats-cell.is-selected').forEach(c => c.classList.remove('is-selected'));
+    cell.classList.add('is-selected');
+    renderStatsDayCard(dayCard, series.find(d => d.dateKey === statsSelectedKey));
+  });
+}
+
+// Detail card for one heatmap day: totals plus which habits were done,
+// skipped or missed (habit list = current definitions, same as the series).
+function renderStatsDayCard(el, day) {
+  if (!day) { el.innerHTML = ''; return; }
+  const entry = (statsCurrentLog && statsCurrentLog[day.dateKey]) || {};
+  const isToday = day.dateKey === habitLogic.todayKey();
+  const title = isToday ? 'Today' : day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const rows = getHabitDefs().map(h => {
+    const v = entry[h.id];
+    const status = v === true ? 'done' : (v === 'skipped' || (v && typeof v === 'object' && v.skipped)) ? 'skipped' : 'missed';
+    const icon = status === 'done' ? '✓' : status === 'skipped' ? '↷' : '·';
+    return `<li class="stats-day-habit ${status}"><span class="stats-day-icon">${icon}</span><span class="stats-day-label">${escAttr(h.label)}</span><span class="stats-day-xp">${status === 'done' ? '+' + h.xp + ' xp' : status}</span></li>`;
+  }).join('');
+  let note = '';
+  if (day.total > 0 && day.completed === day.total) note = '<div class="stats-day-note good">🏆 All habits done - +20 bonus XP</div>';
+  else if (day.completed === 0) note = `<div class="stats-day-note">${isToday ? 'Nothing done yet today - there is still time.' : 'No habits completed on this day.'}</div>`;
+  el.innerHTML = `
+    <div class="stats-day-title">${title}</div>
+    <div class="stats-day-tiles">
+      <div class="stats-day-tile"><div class="stat-tile-value">${day.completed}/${day.total}</div><div class="stat-tile-label">done</div></div>
+      <div class="stats-day-tile"><div class="stat-tile-value">${day.xp}</div><div class="stat-tile-label">xp</div></div>
+      <div class="stats-day-tile"><div class="stat-tile-value">${Math.round(day.pct * 100)}%</div><div class="stat-tile-label">complete</div></div>
+    </div>
+    ${note}
+    ${rows ? `<ul class="stats-day-habits">${rows}</ul>` : ''}`;
 }
 
 function renderStatsTrend(container, series) {
@@ -3606,7 +3697,7 @@ function initNavigation(onPageChange) {
     if (navDragging) return;
     const dx = e.changedTouches[0].clientX - navStartX;
     const dy = e.changedTouches[0].clientY - navStartY;
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 60) {
+    if (Math.abs(dx) > Math.abs(dy) * SWIPE_DIRECTION_RATIO && Math.abs(dx) > 60) {
       if (dx < 0 && currentPage < pages.length - 1) goTo(currentPage + 1);
       if (dx > 0 && currentPage > 0) goTo(currentPage - 1);
     }
