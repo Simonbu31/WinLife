@@ -434,167 +434,72 @@
   /* ============================================================
      MISSIONS PAGE
      ============================================================ */
-  .missions-main { padding-top: 8px; }
-
-  .missions-header {
-    padding: 16px 20px 12px;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+  .goals-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; }
+  .round-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: 0; flex-shrink: 0;
+    background: var(--bg-card-hover); color: var(--text-primary);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
-  .missions-title {
-    font-family: var(--font-display);
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-  .missions-sub {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-secondary);
-    letter-spacing: 0.06em;
-  }
-
-  .missions-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0;
-    padding: 0 12px 24px;
-  }
-
-  @media (min-width: 700px) {
-    .missions-grid { grid-template-columns: 1fr 1fr 1fr; align-items: start; gap: 0 12px; }
-  }
-
-  .mission-column { display: flex; flex-direction: column; }
-
-  .mission-col-header {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-size: 11px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--amber);
-    padding: 16px 8px 8px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 4px;
-  }
+  .round-btn svg { width: 18px; height: 18px; }
+  .missions-grid { display: flex; flex-direction: column; gap: 22px; }
+  .mission-column { display: flex; flex-direction: column; gap: 10px; }
+  .mission-col-header { font-size: 13px; font-weight: 600; color: var(--text-secondary); padding: 0 4px; }
 
   .mission-card {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 8px;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-    transition: background var(--transition);
-    border-radius: var(--radius);
+    padding: 16px; border-radius: var(--radius-lg); background: var(--bg-card);
+    display: flex; flex-direction: column; gap: 12px; cursor: default;
   }
-  .mission-card:hover { background: var(--bg-card-hover); }
-  .mission-card.done { opacity: 0.45; pointer-events: none; }
-
-  .mission-card-top {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-  }
+  .mission-card.tappable { cursor: pointer; }
+  .mission-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .mission-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .mission-label { font-size: 17px; font-weight: 500; color: var(--text-primary); }
+  .mission-meta { font-size: 12px; color: var(--text-secondary); }
+  .mission-pct { font-size: 15px; color: var(--text-primary); }
   .mission-check {
-    width: 18px; height: 18px;
-    border: 1px solid var(--border-mid);
-    border-radius: 3px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-    margin-top: 1px;
-    font-size: 11px;
-    color: var(--sage);
-    transition: background var(--transition), border-color var(--transition);
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    border: 1.5px solid #3A3A3C; display: flex; align-items: center; justify-content: center; color: #000;
   }
-  .mission-card.done .mission-check {
-    background: var(--sage-dim);
-    border-color: var(--sage);
-  }
-  .mission-label {
-    font-family: var(--font-body);
-    font-size: 13px;
-    color: var(--text-primary);
-    line-height: 1.4;
-    flex: 1;
-  }
-  .mission-xp {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--xp-color);
-    letter-spacing: 0.06em;
-    flex-shrink: 0;
-    margin-top: 2px;
+  .mission-check svg { width: 14px; height: 14px; }
+  .mission-bar { height: 3px; border-radius: 2px; background: var(--border-mid); }
+  .mission-bar-fill { height: 3px; border-radius: 2px; background: var(--amber); transition: width 300ms ease; }
+  .mission-step-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .mission-step-btns button {
+    width: 32px; height: 32px; border-radius: 50%; border: 0;
+    background: var(--border-mid); color: var(--text-primary); font-family: var(--font-body); font-size: 16px; cursor: pointer;
   }
 
-  /* Sub-goals */
-  .subgoals {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding-left: 28px;
+  .mission-fed { display: flex; flex-direction: column; gap: 8px; }
+  .mission-fed-title { font-size: 12px; color: var(--text-secondary); }
+  .mission-fed-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .mission-fed-row span:last-child { color: var(--text-secondary); text-align: right; }
+  .mission-nohabit {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; border: 1px dashed #3A3A3C; font-size: 13px; color: #C7C7CC;
   }
-  .subgoal-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 3px 0;
-    cursor: pointer;
+  .mission-nohabit button {
+    border: 0; background: none; color: var(--amber); font-family: var(--font-body);
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
+
+  .subgoals { display: flex; flex-direction: column; gap: 2px; }
+  .subgoal-item { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; font-size: 14px; }
   .subgoal-check {
-    width: 13px; height: 13px;
-    border: 1px solid var(--border-mid);
-    border-radius: 2px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-    font-size: 9px;
-    color: var(--sage);
-    transition: background var(--transition), border-color var(--transition);
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid #3A3A3C;
+    display: flex; align-items: center; justify-content: center; color: #000;
   }
-  .subgoal-item.done .subgoal-check {
-    background: var(--sage-dim);
-    border-color: var(--sage);
-  }
-  .subgoal-label {
-    font-size: 12px;
-    color: var(--text-secondary);
-    line-height: 1.3;
-  }
-  .subgoal-item.done .subgoal-label {
-    text-decoration: line-through;
-    color: var(--text-dim);
-  }
+  .subgoal-check svg { width: 11px; height: 11px; }
+  .subgoal-item.done { cursor: default; }
+  .subgoal-item.done .subgoal-check { border: 0; background: var(--amber); }
+  .subgoal-item.done .subgoal-label { color: var(--text-dim); }
 
-  /* Progress bar for countable missions */
-  .mission-progress {
-    padding-left: 28px;
-  }
-  .mission-progress-bar-track {
-    height: 3px;
-    background: var(--xp-track);
-    border-radius: 2px;
-    overflow: hidden;
-    margin-bottom: 3px;
-  }
-  .mission-progress-bar-fill {
-    height: 100%;
-    background: var(--xp-color);
-    border-radius: 2px;
-    transition: width 300ms ease;
-  }
-  .mission-card.sliding-out {
-    animation: slideOut 240ms ease forwards;
-  }
-  .mission-card.sliding-in {
-    animation: slideIn 300ms ease forwards;
-  }
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-secondary);
-    letter-spacing: 0.04em;
-  }
+  .mission-card.done { background: var(--bg-panel); flex-direction: row; align-items: center; gap: 14px; }
+  .mission-card.done .mission-check { border: 0; background: var(--amber); width: 24px; height: 24px; }
+  .mission-card.done .mission-label { font-size: 16px; color: var(--text-secondary); }
+  .mission-card.done .mission-meta { color: var(--text-dim); }
+
+  .mission-card.sliding-out { animation: slideOut 240ms ease forwards; }
+  .missions-empty { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; color: var(--text-secondary); font-size: 15px; }
+
   .header-right {
     display: flex;
     align-items: center;
@@ -1315,9 +1220,12 @@
 <!-- ── PAGE 2: MISSIONS ───────────────────────────────────── -->
 <div class="page" id="pageMissions">
 <main class="main missions-main">
-  <div class="missions-header">
-    <h2 class="missions-title" id="missionsTitle">Missions 2026</h2>
-    <span class="missions-sub" id="missionsMeta">0 / 0 complete</span>
+  <div class="goals-header">
+    <div>
+      <h2 class="page-title" id="missionsTitle">Goals</h2>
+      <div class="page-sub" id="missionsMeta">Who you're becoming</div>
+    </div>
+    <button class="round-btn" id="goalsAddBtn" aria-label="Edit goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <div class="missions-grid" id="missionsGrid"></div>
 </main>
@@ -2534,9 +2442,13 @@ const insightLogic = {
    ================================================================ */
 function loadMissions() {
   const saved = JSON.parse(localStorage.getItem(KEYS.missions) || '{}');
-  // Seed any mission that has initialDone:true or sub-goals with done:true
-  const result = {};
-  MISSION_DEFINITIONS.forEach(m => {
+  // Seed any mission that has initialDone:true or sub-goals with done:true.
+  // Uses the player's own goals (lifeRPG_setup), not just the built-in
+  // defaults, and keeps every saved entry - before v2 this only knew
+  // MISSION_DEFINITIONS, so onboarding/edited goals lost their done state
+  // on reload and the next save wiped their progress.
+  const result = { ...saved };
+  getDefinitions().missions.forEach(m => {
     result[m.id] = saved[m.id] || { done: m.initialDone || false, progress: m.progress?.current ?? null };
     // Seed sub-goals
     if (m.subGoals) {
@@ -3147,6 +3059,12 @@ function handleClick(e, state, onCommit, onRender) {
    MISSIONS RENDERING
    FUTURE: renderQuestBoard() plugs in here
    ================================================================ */
+// Habit completions this month for the "Fed by" lines on Goals.
+function monthDateKeys() {
+  const now = new Date();
+  return statsLogic.dateKeysForRange(now.getDate()).map(d => d.key);
+}
+
 function renderMissions(missions, onUpdate) {
   const grid = document.getElementById('missionsGrid');
   grid.innerHTML = '';
@@ -3154,81 +3072,107 @@ function renderMissions(missions, onUpdate) {
   function completeMissionWithAnimation(card, xp) {
     showXPPopup(xp, card);
     card.classList.add('sliding-out');
-    setTimeout(() => {
-      onUpdate(xp);
-    }, 240);
+    setTimeout(() => { onUpdate(xp); }, 240);
   }
 
   const { missions: missionDefs, columns: colDefs } = getDefinitions();
+  const columns = colDefs ? colDefs.map(c => ({ key: c.key, label: c.label })) : DEFAULT_COLUMNS;
+  const habitDefs = getHabitDefs();
+  const log = JSON.parse(localStorage.getItem(KEYS.log) || '{}');
+  const habitState = JSON.parse(localStorage.getItem(KEYS.habits) || '{}');
+  const monthKeys = monthDateKeys();
 
-  const columns = colDefs
-    ? colDefs.map(c => ({ key: c.key, label: c.label }))
-    : DEFAULT_COLUMNS;
+  function fedByHtml(mission) {
+    const fed = goalLogic.habitsForGoal(mission.id, habitDefs);
+    if (!fed.length) return '';
+    return `<div class="mission-fed"><div class="mission-fed-title">Fed by</div>${fed.map(h => {
+      const n = goalLogic.completionCount(log, h.id, monthKeys);
+      const streak = (habitState[h.id] || {}).streak || 0;
+      const right = `${n}&times; this month${streak >= 2 ? ` &middot; ${streak}-day streak` : ''}`;
+      return `<div class="mission-fed-row"><span>${escHtml(h.label)}</span><span>${right}</span></div>`;
+    }).join('')}</div>`;
+  }
 
   columns.forEach(col => {
+    const colMissions = missionDefs.filter(m => m.column === col.key);
+    if (!colMissions.length) return;
     const colEl = document.createElement('div');
     colEl.className = 'mission-column';
-
     const hdr = document.createElement('div');
     hdr.className = 'mission-col-header';
     hdr.textContent = col.label;
     colEl.appendChild(hdr);
 
-    const sortedMissions = [
-      ...missionDefs.filter(m => m.column === col.key && !missions[m.id]?.done),
-      ...missionDefs.filter(m => m.column === col.key &&  missions[m.id]?.done),
+    const sorted = [
+      ...colMissions.filter(m => !missions[m.id]?.done),
+      ...colMissions.filter(m =>  missions[m.id]?.done),
     ];
 
-    sortedMissions.forEach(mission => {
+    sorted.forEach(mission => {
       const mState = missions[mission.id] || { done: false, progress: null };
       const card = document.createElement('div');
-      card.className = `mission-card${mState.done ? ' done' : ''}`;
       card.dataset.id = mission.id;
 
-      // Top row: checkbox + label + xp
-      const top = document.createElement('div');
-      top.className = 'mission-card-top';
-      top.innerHTML = `
-        <div class="mission-check">${mState.done ? '✓' : ''}</div>
-        <span class="mission-label">${mission.label}</span>
-        <span class="mission-xp">+${mission.xp}</span>
-      `;
-      card.appendChild(top);
+      if (mState.done) {
+        const fedCount = goalLogic.habitsForGoal(mission.id, habitDefs).length;
+        card.className = 'mission-card done';
+        card.innerHTML = `<span class="mission-check">${CHECK_SVG}</span>
+          <div class="mission-title-wrap"><span class="mission-label">${escHtml(mission.label)}</span>
+          <span class="mission-meta">${escHtml(col.label)} &middot; done${fedCount ? ` &middot; ${fedCount} habit${fedCount === 1 ? '' : 's'} got you here` : ''}</span></div>`;
+        colEl.appendChild(card);
+        return;
+      }
 
-      // Progress bar (songs_20)
-      if (mission.progress) {
+      card.className = 'mission-card';
+      let meta = escHtml(col.label), pct = null, right = '';
+      if (mission.subGoals) {
+        const doneN = mission.subGoals.filter(sg => (missions[`${mission.id}__${sg.id}`] || { done: sg.done }).done).length;
+        meta += ` &middot; ${doneN} of ${mission.subGoals.length} milestones`;
+        pct = Math.round(100 * doneN / mission.subGoals.length);
+        right = `<span class="mission-pct">${pct}%</span>`;
+      } else if (mission.progress) {
         const prog = mState.progress ?? mission.progress.current;
-        const total = mission.progress.total;
-        const pct = Math.min(100, Math.round((prog / total) * 100));
-        const progEl = document.createElement('div');
-        progEl.className = 'mission-progress';
-        progEl.innerHTML = `
-          <div class="mission-progress-bar-track">
-            <div class="mission-progress-bar-fill" style="width:${pct}%"></div>
-          </div>
-          <span class="mission-progress-label">${prog} / ${total}</span>
-        `;
-        card.appendChild(progEl);
+        meta += ` &middot; ${prog} of ${mission.progress.total}`;
+        pct = Math.min(100, Math.round(100 * prog / mission.progress.total));
+        right = '<div class="mission-step-btns"><button data-step="-1" aria-label="Decrease">&minus;</button><button data-step="1" aria-label="Increase">+</button></div>';
+      } else {
+        meta += ' &middot; tap when you have done it';
+        right = '<span class="mission-check"></span>';
+        card.classList.add('tappable');
+      }
 
-        card.addEventListener('click', () => {
-          if (mState.done) return;
-          const newProg = Math.min(total, (mState.progress ?? mission.progress.current) + 1);
+      card.innerHTML = `
+        <div class="mission-card-top">
+          <div class="mission-title-wrap"><span class="mission-label">${escHtml(mission.label)}</span><span class="mission-meta">${meta}</span></div>
+          ${right}
+        </div>
+        ${pct !== null ? `<div class="mission-bar"><div class="mission-bar-fill" style="width:${pct}%"></div></div>` : ''}
+      `;
+
+      // Progress goals: +/- buttons
+      if (mission.progress) {
+        card.querySelectorAll('[data-step]').forEach(btn => btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const step = parseInt(btn.dataset.step, 10);
+          const cur = mState.progress ?? mission.progress.current;
+          const total = mission.progress.total;
+          const newProg = Math.max(0, Math.min(total, cur + step));
+          if (newProg === cur) return;
           const newDone = newProg >= total;
           missions = { ...missions, [mission.id]: { ...mState, progress: newProg, done: newDone } };
           saveMissions(missions);
           if (newDone) completeMissionWithAnimation(card, mission.xp);
           else renderMissions(missions, onUpdate);
-        });
+        }));
       } else if (!mission.subGoals) {
         card.addEventListener('click', () => {
-          if (mState.done) return;
           missions = { ...missions, [mission.id]: { ...mState, done: true } };
           saveMissions(missions);
           completeMissionWithAnimation(card, mission.xp);
         });
       }
 
-      // Sub-goals
+      // Milestones (sub-goals)
       if (mission.subGoals) {
         const sgList = document.createElement('div');
         sgList.className = 'subgoals';
@@ -3237,18 +3181,12 @@ function renderMissions(missions, onUpdate) {
           const sgState = missions[key] || { done: sg.done || false };
           const sgEl = document.createElement('div');
           sgEl.className = `subgoal-item${sgState.done ? ' done' : ''}`;
-          sgEl.innerHTML = `
-            <div class="subgoal-check">${sgState.done ? '✓' : ''}</div>
-            <span class="subgoal-label">${sg.label}</span>
-          `;
+          sgEl.innerHTML = `<span class="subgoal-check">${sgState.done ? CHECK_SVG : ''}</span><span class="subgoal-label">${escHtml(sg.label)}</span>`;
           sgEl.addEventListener('click', (e) => {
             e.stopPropagation();
             if (sgState.done) return;
             missions = { ...missions, [key]: { done: true } };
-            const allDone = mission.subGoals.every(s => {
-              const k = `${mission.id}__${s.id}`;
-              return missions[k]?.done;
-            });
+            const allDone = mission.subGoals.every(x => missions[`${mission.id}__${x.id}`]?.done);
             if (allDone && !mState.done) {
               missions = { ...missions, [mission.id]: { ...mState, done: true } };
               saveMissions(missions);
@@ -3263,22 +3201,36 @@ function renderMissions(missions, onUpdate) {
         card.appendChild(sgList);
       }
 
+      // Habits that move this goal, or a nudge to add one
+      const fed = fedByHtml(mission);
+      const extra = document.createElement('div');
+      if (fed) {
+        extra.innerHTML = fed;
+      } else {
+        extra.innerHTML = '<div class="mission-nohabit"><span>No habit moves this goal yet.</span><button>Add a habit</button></div>';
+        extra.querySelector('button').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (window.openHabitsEditorForGoal) window.openHabitsEditorForGoal(mission.id);
+          else document.getElementById('editHabitsBtn').click();
+        });
+      }
+      card.appendChild(extra.firstElementChild);
+
       colEl.appendChild(card);
     });
 
     grid.appendChild(colEl);
   });
 
-  // Meta counter
   const total = missionDefs.length;
   const done  = missionDefs.filter(m => missions[m.id]?.done).length;
-  document.getElementById('missionsMeta').textContent = `${done} / ${total} complete`;
-  document.getElementById('missionsTitle').textContent = `Missions ${new Date().getFullYear()}`;
+  document.getElementById('missionsMeta').textContent = total
+    ? `Who you're becoming in ${new Date().getFullYear()} · ${done} of ${total} done`
+    : `Who you're becoming in ${new Date().getFullYear()}`;
 
-  // Empty state: no goals yet -> explain and offer a way to add some
   if (total === 0) {
     grid.innerHTML = `<div class="missions-empty">
-      <p>No missions yet. Missions are your big goals for the year - each one is worth +500 XP when you finish it.</p>
+      <p>No goals yet. A goal is something big you want this year. Your daily habits move it forward, and finishing it is worth +500 XP.</p>
       <button class="ob-btn" id="missionsEmptyAddBtn">+ Add your first goal</button>
     </div>`;
     document.getElementById('missionsEmptyAddBtn').addEventListener('click', () => {
@@ -4440,6 +4392,7 @@ function init() {
     });
   }
 
+  document.getElementById('goalsAddBtn').addEventListener('click', () => document.getElementById('editGoalsBtn').click());
   document.getElementById('editHabitsBtn').addEventListener('click', () => { closeSettings(); openHabitsEditor(); });
   document.getElementById('habitsEditorCancel').addEventListener('click', closeHabitsEditor);
 
