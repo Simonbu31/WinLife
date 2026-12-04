@@ -572,48 +572,58 @@
   .settings-action:hover { background: var(--bg-card-hover); color: var(--text-primary); }
   .settings-danger { color: #e05c5c; }
   .settings-danger:hover { background: rgba(224, 92, 92, 0.1); color: #e05c5c; }
-     ============================================================ */
 
   /* ============================================================
      STATS PAGE (Progress tab) - tiles, heatmap, trend, weekly
      ============================================================ */
-  .stats-main { padding: 16px 20px 24px; }
+  .insight-cards { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+  .insight-card {
+    position: relative; overflow: hidden;
+    padding: 16px; border-radius: var(--radius-lg); background: var(--bg-card);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .insight-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .insight-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-secondary); }
+  .insight-kicker.accent { color: var(--amber); }
+  .pro-tag { font-size: 11px; font-weight: 600; color: #000; background: var(--amber); padding: 2px 6px; border-radius: 5px; }
+  .insight-title { font-size: 17px; font-weight: 500; line-height: 1.3; color: var(--text-primary); }
+  .insight-body { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+  .insight-foot { font-size: 12px; color: var(--text-dim); }
+  .insight-bars { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 10px; font-size: 13px; }
+  .insight-track { height: 8px; border-radius: 4px; background: var(--border-mid); }
+  .insight-fill { height: 8px; border-radius: 4px; background: var(--amber); }
+  .insight-fill.muted { background: var(--text-dim); }
+  .insight-num { text-align: right; }
+  .insight-areas { display: grid; grid-template-columns: 76px 1fr 52px; align-items: center; gap: 10px; font-size: 14px; }
+  .insight-areas svg { width: 100%; height: 22px; display: block; }
+  .insight-up { color: var(--sage); text-align: right; }
+  .insight-down { color: var(--rust); text-align: right; }
+  .insight-flat { color: var(--text-dim); text-align: right; }
+  .insight-locked .insight-lockable { filter: blur(6px); user-select: none; pointer-events: none; }
+  .insight-unlock {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    border: 0; border-radius: 999px; padding: 8px 14px; background: var(--amber); color: #000;
+    font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
 
-  .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
-  .stat-tile {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px 10px;
-    text-align: center;
-  }
-  .stat-tile-value { font-family: var(--font-display); font-size: 22px; color: var(--amber); }
-  .stat-tile-label {
-    font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.06em;
-    text-transform: uppercase; color: var(--text-dim); margin-top: 4px;
-  }
-  .stat-tile-delta {
-    font-family: var(--font-mono); font-size: 10px; margin-top: 6px;
-    display: inline-flex; align-items: center; gap: 3px;
-  }
+  .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat-tile { background: var(--bg-card); border-radius: 14px; padding: 12px; }
+  .stat-tile-value { font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--text-primary); }
+  .stat-tile-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .stat-tile-delta { font-size: 11px; margin-top: 4px; display: inline-flex; align-items: center; gap: 3px; }
   .stat-tile-delta.up   { color: var(--sage); }
   .stat-tile-delta.down { color: var(--rust); }
   .stat-tile-delta.flat { color: var(--text-dim); }
 
-  .stats-view-switch {
-    display: flex; gap: 6px; margin-bottom: 16px;
-  }
+  .stats-view-switch { display: flex; padding: 3px; border-radius: 10px; background: var(--bg-card-hover); margin-bottom: 12px; }
   .stats-view-btn {
-    flex: 1; padding: 8px; background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: var(--radius); color: var(--text-secondary); font-family: var(--font-mono);
-    font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
-    transition: border-color var(--transition), color var(--transition);
+    flex: 1; min-height: 32px; border: 0; border-radius: 8px; background: transparent;
+    color: var(--text-secondary); font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer;
   }
-  .stats-view-btn.active { border-color: var(--amber); color: var(--amber); }
+  .stats-view-btn.active { background: #3A3A3C; color: var(--text-primary); font-weight: 600; }
 
   .stats-view-container {
-    background: var(--bg-panel); border: 1px solid var(--border-mid);
-    border-radius: var(--radius-lg); padding: 18px; position: relative;
+    background: var(--bg-card); border-radius: var(--radius-lg); padding: 16px; position: relative;
   }
   .stats-empty {
     font-family: var(--font-mono); font-size: 12px; color: var(--text-dim);
@@ -973,11 +983,10 @@
   }
   .paywall-close:hover { color: var(--text-primary); }
   .paywall-nudge {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-dim);
+    font-size: 13px;
+    color: var(--amber);
     text-align: center;
-    margin-top: 4px;
+    margin: 0 0 12px;
     cursor: pointer;
     transition: color var(--transition);
   }
@@ -1235,6 +1244,15 @@
 <div class="page" id="pageStats">
 <main class="main stats-main">
 
+  <div class="goals-header">
+    <div>
+      <h2 class="page-title">Trends</h2>
+      <div class="page-sub" id="statsRangeLabel">Last 90 days</div>
+    </div>
+  </div>
+
+  <div class="insight-cards" id="insightCards"></div>
+
   <div class="stat-tiles">
     <div class="stat-tile">
       <div class="stat-tile-value" id="statsTileStreak">0d</div>
@@ -1242,12 +1260,12 @@
     </div>
     <div class="stat-tile">
       <div class="stat-tile-value" id="statsTileWeek">0%</div>
-      <div class="stat-tile-label">7-Day Completion</div>
+      <div class="stat-tile-label">Last 7 days</div>
       <div class="stat-tile-delta" id="statsTileWeekDelta"></div>
     </div>
     <div class="stat-tile">
       <div class="stat-tile-value" id="statsTileXP">0</div>
-      <div class="stat-tile-label">XP This Month</div>
+      <div class="stat-tile-label">XP this month</div>
       <div class="stat-tile-delta" id="statsTileXPDelta"></div>
     </div>
   </div>
@@ -1257,7 +1275,7 @@
     <button class="stats-view-btn" data-view="trend">Trend</button>
     <button class="stats-view-btn" data-view="weekly">Weekly</button>
   </div>
-  <div class="paywall-nudge hidden" id="statsHistoryNudge">Showing last 90 days · Unlock full history →</div>
+  <div class="paywall-nudge hidden" id="statsHistoryNudge">Showing the last 90 days &middot; See your full history with Pro</div>
 
   <div class="stats-view-container" id="statsViewContainer"></div>
 
@@ -3259,6 +3277,8 @@ function renderStatsPage(player, habits, log) {
 
   renderStatsTiles(series, habits);
   renderStatsView(series);
+  renderInsights(log, habitDefs, series.map(d => d.dateKey));
+  document.getElementById('statsRangeLabel').textContent = Number.isFinite(limit) ? `Last ${days} days` : 'Your full history';
 
   document.getElementById('statsHistoryNudge').classList.toggle('hidden', !hasHistoryBeyondFreeCap(log));
 
@@ -3276,6 +3296,86 @@ function renderStatsPage(player, habits, log) {
       });
     });
   }
+}
+
+const WEEKDAY_NAMES = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+
+function sparklinePoints(points) {
+  const vals = points.map(v => (v === null ? null : v));
+  const known = vals.filter(v => v !== null);
+  if (known.length < 2) return '';
+  const n = vals.length;
+  return vals.map((v, i) => v === null ? null : `${Math.round((i / (n - 1)) * 160)},${Math.round(20 - v * 18)}`)
+    .filter(Boolean).join(' ');
+}
+
+// Trends v2 insight cards. "What lifts your day" is free; the area
+// trend and the slipping habit are Pro (shown blurred with an unlock
+// button). Each card hides itself when the data is too thin.
+function renderInsights(log, habitDefs, dateKeys) {
+  const wrap = document.getElementById('insightCards');
+  const pro = isPremiumUser();
+  const missionDefs = getDefinitions().missions;
+  const byId = Object.fromEntries(habitDefs.map(h => [h.id, h]));
+  const cards = [];
+
+  const lift = insightLogic.lift(log, habitDefs, dateKeys);
+  if (lift) {
+    const name = escHtml(byId[lift.habitId].label);
+    const w = Math.round(lift.withPct * 100), wo = Math.round(lift.withoutPct * 100);
+    cards.push(`<div class="insight-card">
+      <div class="insight-head"><span class="insight-kicker accent">WHAT LIFTS YOUR DAY</span></div>
+      <div class="insight-title">On days you do &ldquo;${name}&rdquo;, you finish more of everything else.</div>
+      <div class="insight-bars">
+        <span>With it</span><div class="insight-track"><div class="insight-fill" style="width:${w}%"></div></div><span class="insight-num">${w}%</span>
+        <span style="color:var(--text-secondary)">Without</span><div class="insight-track"><div class="insight-fill muted" style="width:${wo}%"></div></div><span class="insight-num" style="color:var(--text-secondary)">${wo}%</span>
+      </div>
+      <div class="insight-foot">Share of your other habits done &middot; ${lift.withDays} vs ${lift.withoutDays} days</div>
+    </div>`);
+  } else {
+    cards.push(`<div class="insight-card">
+      <div class="insight-head"><span class="insight-kicker accent">INSIGHTS</span></div>
+      <div class="insight-title">Keep logging. Your first insight shows up after about two weeks.</div>
+      <div class="insight-body">WinLife looks for the habit that lifts the rest of your day, where you are growing and what keeps slipping.</div>
+    </div>`);
+  }
+
+  const lockWrap = (inner) => pro ? inner
+    : inner.replace('class="insight-card"', 'class="insight-card insight-locked"')
+        + '';
+  const unlockBtn = pro ? '' : '<button class="insight-unlock" data-open-paywall>See it with Pro</button>';
+
+  const areas = insightLogic.areaTrends(log, habitDefs, missionDefs, getAreaColumns(), dateKeys);
+  if (areas && areas.some(a => a.current !== null)) {
+    const rows = areas.filter(a => a.current !== null).map(a => {
+      const ch = a.change === null ? null : Math.round(a.change * 100);
+      const cls = ch === null ? 'insight-flat' : ch > 0 ? 'insight-up' : ch < 0 ? 'insight-down' : 'insight-flat';
+      const label = ch === null ? `${Math.round(a.current * 100)}%` : `${ch > 0 ? '+' : ''}${ch}%`;
+      const pts = sparklinePoints(a.points);
+      const svg = pts ? `<svg viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${ch > 0 ? 'var(--amber)' : '#8E8E93'}" stroke-width="2"/></svg>` : '<span class="insight-foot">first month</span>';
+      return `<span>${escHtml(a.label)}</span>${svg}<span class="${cls}">${label}</span>`;
+    }).join('');
+    cards.push(lockWrap(`<div class="insight-card">
+      <div class="insight-head"><span class="insight-kicker">WHERE YOU'RE GROWING</span><span class="pro-tag">PRO</span></div>
+      <div class="insight-lockable"><div class="insight-areas">${rows}</div>
+      <div class="insight-foot" style="margin-top:8px">Habits done per area, last 30 days vs the 30 before</div></div>
+      ${unlockBtn}
+    </div>`));
+  }
+
+  const slip = insightLogic.slipping(log, habitDefs, dateKeys);
+  if (slip) {
+    const days = slip.weekdays.map(d => WEEKDAY_NAMES[d]);
+    const when = days.length ? `Mostly on ${days.join(' and ')}. Try a smaller version on those days?` : '';
+    cards.push(lockWrap(`<div class="insight-card">
+      <div class="insight-head"><span class="insight-kicker">WHAT KEEPS SLIPPING</span><span class="pro-tag">PRO</span></div>
+      <div class="insight-lockable"><div class="insight-title">${escHtml(byId[slip.habitId].label)} &middot; missed ${slip.missed} of ${slip.counted} days</div>
+      <div class="insight-body" style="margin-top:6px">${when}</div></div>
+      ${unlockBtn}
+    </div>`));
+  }
+
+  wrap.innerHTML = cards.join('');
 }
 
 function renderStatsTiles(series, habits) {
@@ -4221,7 +4321,7 @@ function init() {
 
   // Progress-page nudge (see renderStatsPage()) opens straight to the paywall
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#statsHistoryNudge')) openPaywall();
+    if (e.target.closest('#statsHistoryNudge, [data-open-paywall]')) openPaywall();
   });
 
   paywallSubscribeBtn.addEventListener('click', async () => {
