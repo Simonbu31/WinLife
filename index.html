@@ -483,6 +483,12 @@
   .mission-card.done { background: var(--bg-panel); flex-direction: row; align-items: center; gap: 14px; }
   .mission-card.done .mission-check { border: 0; background: var(--amber); width: 24px; height: 24px; }
   .mission-card.done .mission-label { font-size: 16px; color: var(--text-secondary); }
+  .mission-card.done { flex-wrap: wrap; cursor: pointer; }
+  .mission-undo-row { display: none; width: 100%; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .mission-card.done.confirm-undo .mission-undo-row { display: flex; }
+  .mission-undo-row button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; font: inherit; font-size: 14px; cursor: pointer; }
+  .mission-undo-keep { background: var(--bg-card-hover); color: var(--text-secondary); }
+  .mission-undo-btn { background: rgba(232,135,92,0.14); color: var(--rust); font-weight: 600; }
   .mission-card.done .mission-meta { color: var(--text-dim); }
 
   .mission-card.sliding-out { animation: slideOut 240ms ease forwards; }
@@ -2393,6 +2399,18 @@ const xpLogic = {
     }
     return { player, levelsGained };
   },
+  // Takes XP back (undo). Drops levels as needed, never below level 1 / 0 XP.
+  removeXP(player, amount) {
+    player = { ...player };
+    player.totalXP = Math.max(0, player.totalXP - amount);
+    player.currentXP -= amount;
+    while (player.currentXP < 0 && player.level > 1) {
+      player.level--;
+      player.currentXP += xpLogic.xpForLevel(player.level);
+    }
+    player.currentXP = Math.max(0, player.currentXP);
+    return player;
+  },
   barPercent: (p) => Math.min(100, (p.currentXP / xpLogic.xpForLevel(p.level)) * 100),
 };
 
@@ -3510,15 +3528,7 @@ function attachSwipeListeners(list, getState, commitState, rerender) {
     let { player, habits, log } = getState();
 
     // Reverse XP
-    player = { ...player };
-    player.currentXP -= habit.xp;
-    player.totalXP   -= habit.xp;
-    // Handle level-down edge case: if XP goes negative, drop a level
-    if (player.currentXP < 0 && player.level > 1) {
-      player.level--;
-      player.currentXP += XP_PER_LEVEL;
-    }
-    player.currentXP = Math.max(0, player.currentXP);
+    player = xpLogic.removeXP(player, habit.xp);
 
     // Remove from today's log
     const today = habitLogic.todayKey();
@@ -3669,7 +3679,25 @@ function renderMissions(missions, onUpdate) {
         card.className = 'mission-card done';
         card.innerHTML = `<span class="mission-check">${CHECK_SVG}</span>
           <div class="mission-title-wrap"><span class="mission-label">${escHtml(mission.label)}</span>
-          <span class="mission-meta">${escHtml(col.label)} &middot; done${fedCount ? ` &middot; ${fedCount} habit${fedCount === 1 ? '' : 's'} got you here` : ''}</span></div>`;
+          <span class="mission-meta">${escHtml(col.label)} &middot; done${fedCount ? ` &middot; ${fedCount} habit${fedCount === 1 ? '' : 's'} got you here` : ''}</span></div>
+          <div class="mission-undo-row"><button class="mission-undo-keep">Keep</button><button class="mission-undo-btn">Mark as not done &middot; &minus;${mission.xp} XP</button></div>`;
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.mission-undo-keep')) { card.classList.remove('confirm-undo'); return; }
+          if (!e.target.closest('.mission-undo-btn')) { card.classList.toggle('confirm-undo'); return; }
+          // Reopen the goal and take its XP back. Counter goals step back
+          // one below the target, milestone goals untick their last
+          // milestone, so the goal is not instantly done again.
+          const next = { ...mState, done: false };
+          if (mission.progress) next.progress = Math.max(0, mission.progress.total - 1);
+          missions = { ...missions, [mission.id]: next };
+          if (mission.subGoals && mission.subGoals.length) {
+            const last = mission.subGoals[mission.subGoals.length - 1];
+            missions = { ...missions, [`${mission.id}__${last.id}`]: { done: false } };
+          }
+          saveMissions(missions);
+          showBonusToast(`Goal reopened \u00b7 \u2212${mission.xp} XP`);
+          onUpdate(-mission.xp);
+        });
         colEl.appendChild(card);
         return;
       }
@@ -3735,7 +3763,13 @@ function renderMissions(missions, onUpdate) {
           sgEl.innerHTML = `<span class="subgoal-check">${sgState.done ? CHECK_SVG : ''}</span><span class="subgoal-label">${escHtml(sg.label)}</span>`;
           sgEl.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (sgState.done) return;
+            if (sgState.done) {
+              missions = { ...missions, [key]: { done: false } };
+              saveMissions(missions);
+              if (sg.xp) showBonusToast(`Milestone unticked \u00b7 \u2212${sg.xp} XP`);
+              onUpdate(-(sg.xp || 0));
+              return;
+            }
             missions = { ...missions, [key]: { done: true } };
             const allDone = mission.subGoals.every(x => missions[`${mission.id}__${x.id}`]?.done);
             if (allDone && !mState.done) {
@@ -4547,7 +4581,9 @@ function init() {
   }
 
   const onMissionUpdate = (xpAmount) => {
-    const result = xpLogic.addXP(player, xpAmount);
+    const result = xpAmount < 0
+      ? { player: xpLogic.removeXP(player, -xpAmount), levelsGained: 0 }
+      : xpLogic.addXP(player, xpAmount);
     player = result.player;
     missions = loadMissions(); // reload from storage - renderMissions saved it already
     saveState(player, habits, log);
