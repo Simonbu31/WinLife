@@ -124,368 +124,132 @@
   }
 
   /* ============================================================
-     HEADER — sticky player bar
-     ============================================================ */
-  .player-header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: rgba(0, 0, 0, 0.96);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border);
-    padding: calc(14px + env(safe-area-inset-top)) 20px 16px;
-  }
-
-  .header-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 12px;
-  }
-
-  .game-title {
-    font-family: var(--font-display);
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--text-primary);
-    letter-spacing: 0.02em;
-  }
-
-  .player-level {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--amber);
-    letter-spacing: 0.12em;
-    font-weight: 500;
-  }
-
-  /* XP Bar - taller, editorial */
-  .xp-section { display: flex; flex-direction: column; gap: 7px; }
-
-  .xp-labels {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .xp-label-left {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-dim);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .xp-label-right {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--xp-color);
-    letter-spacing: 0.05em;
-  }
-
-  .xp-bar-track {
-    height: 10px;
-    background: var(--xp-track);
-    border: 1px solid rgba(196, 149, 106, 0.18);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .xp-bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #a06b3a, #c4956a, #d4a853);
-    border-radius: 2px;
-    transition: width 700ms cubic-bezier(0.34, 1.4, 0.64, 1);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .xp-bar-fill::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg,
-      transparent 0%,
-      rgba(255,255,255,0.2) 40%,
-      rgba(255,255,255,0.06) 60%,
-      transparent 100%);
-    animation: sheen 2.8s ease infinite;
-  }
-
-  @keyframes sheen {
-    0%   { transform: translateX(-120%); }
-    100% { transform: translateX(220%); }
-  }
-
-  /* ============================================================
-     DATE BAR
-     ============================================================ */
-  .date-bar {
-    text-align: center;
-    padding: 9px 20px;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-dim);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    border-bottom: 1px solid var(--border);
-  }
-
-  /* ============================================================
-     MAIN CONTENT
+     PAGE SHELL (v2): no global header, each page brings its own
+     title. Top padding clears the notch / Dynamic Island.
      ============================================================ */
   .main {
-    padding: 20px 20px 0;
+    padding: calc(14px + env(safe-area-inset-top)) 20px 24px;
     max-width: 560px;
     margin: 0 auto;
   }
-
-  /* ============================================================
-     SECTION HEADERS
-     ============================================================ */
-  .section-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin: 28px 0 0;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .section-header:first-child { margin-top: 12px; }
-
-  .section-left {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-  }
-
-  .section-title {
+  .page-title {
     font-family: var(--font-display);
-    font-size: 17px;
+    font-size: 30px;
     font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
+    line-height: 1.15;
+  }
+  .page-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* ============================================================
+     TODAY (v2)
+     ============================================================ */
+  .today-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .day-switch { display: flex; padding: 3px; border-radius: 10px; background: var(--bg-card-hover); }
+  .day-switch-btn {
+    min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text-secondary);
+    font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .day-switch-btn.active { background: #3A3A3C; color: var(--text-primary); font-weight: 600; }
+  .profile-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: var(--bg-card-hover); color: var(--text-primary);
+    font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer;
   }
 
-  .section-tag {
-    font-family: var(--font-mono);
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
-    padding: 2px 7px;
-    border-radius: 2px;
-    font-weight: 500;
-  }
+  .today-summary { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .today-date { font-size: 14px; color: var(--text-secondary); }
+  .today-count { display: flex; align-items: baseline; gap: 10px; }
+  .today-count-num { font-size: 46px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+  .today-count-label { font-size: 18px; color: var(--text-secondary); }
+  .today-segments { display: grid; gap: 4px; }
+  .today-seg { height: 6px; border-radius: 3px; background: var(--border-mid); }
+  .today-seg.done { background: var(--amber); }
+  .today-seg.skipped { background: var(--bg-card-hover); outline: 1px dashed #3A3A3C; outline-offset: -1px; }
+  .today-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text-secondary); }
 
-  .section-tag.routines {
-    color: var(--sage);
-    background: var(--sage-soft);
-    border: 1px solid var(--sage-dim);
+  .today-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .today-group.hidden { display: none; }
+  .today-main .hidden { display: none !important; }
+  .today-group-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); padding: 0 4px; }
+  .today-card { border-radius: var(--radius-lg); background: var(--bg-card); overflow: hidden; }
+  .today-card.done-card { background: var(--bg-panel); }
+  .today-empty {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 16px; border-radius: 12px; border: 1px dashed #3A3A3C;
+    font-size: 14px; color: #C7C7CC;
   }
-
-  .section-tag.content {
-    color: var(--amber);
-    background: var(--amber-soft);
-    border: 1px solid var(--amber-dim);
-  }
-
-  .section-meta {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-dim);
-    letter-spacing: 0.08em;
+  .today-empty button {
+    border: 0; background: none; color: var(--amber); font-family: var(--font-body);
+    font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
 
   /* ============================================================
-     HABIT CARDS - swipe-to-undo system
-     Structure per row:
-       .card-row            <- clipping container
-         .undo-reveal       <- red undo layer underneath
-         .habit-card        <- visible card, slides left on swipe
+     HABIT ROWS - swipe-to-undo system
+     .card-row (clips) > .undo-reveal (underneath) + .habit-card (slides)
      ============================================================ */
-  .habits-list {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .card-row {
-    position: relative;
-    overflow: hidden;
-    border-bottom: 1px solid var(--border);
-    margin: 0 -20px;
-  }
+  .habits-list { display: flex; flex-direction: column; }
+  .card-row { position: relative; overflow: hidden; border-bottom: 1px solid var(--border); }
+  .card-row:last-child { border-bottom: 0; }
+  .done-card .card-row { border-bottom-color: #161618; }
 
   .undo-reveal {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding-right: 20px;
-    background: #1e1008;
-    opacity: 0;
-    transition: opacity 120ms ease;
-    pointer-events: none;
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 16px; background: var(--bg-card-hover);
+    opacity: 0; transition: opacity 120ms ease; pointer-events: none;
   }
-
-  .card-row.swiped .undo-reveal {
-    opacity: 1;
-    pointer-events: all;
+  .card-row.swiped .undo-reveal { opacity: 1; pointer-events: all; }
+  .undo-btn, .habit-undo-pill {
+    font-family: var(--font-body); font-size: 12px; font-weight: 500;
+    color: var(--text-secondary); border: 1px solid #3A3A3C; border-radius: 999px;
+    padding: 5px 12px; background: transparent; cursor: pointer; white-space: nowrap;
   }
-
-  .undo-btn {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #e8745a;
-    border: 1px solid #5a2a1a;
-    border-radius: 3px;
-    padding: 5px 12px;
-    background: transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background var(--transition), color var(--transition);
-  }
-
-  .undo-btn:hover { background: #5a2a1a; color: #ffb09a; }
 
   .habit-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 13px 20px;
-    cursor: pointer;
+    display: flex; align-items: center; gap: 14px;
+    min-height: 60px; padding: 11px 16px;
+    background: var(--bg-card);
+    cursor: pointer; user-select: none; position: relative;
+    touch-action: pan-y; will-change: transform;
     transition: background var(--transition), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-    user-select: none;
-    position: relative;
-    touch-action: pan-y;
-    will-change: transform;
   }
-
-  .habit-card:hover  { background: var(--bg-card-hover); }
-  .habit-card:active { background: var(--bg-card); }
-  .habit-card.completed { opacity: 0.5; }
+  .done-card .habit-card { background: var(--bg-panel); }
+  .habit-card:active { background: var(--bg-card-hover); }
 
   .card-row.swiped .habit-card { transform: translateX(-88px); }
   .card-row.snapping .habit-card { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .habit-card.sliding-out { animation: slideOut 260ms ease forwards; pointer-events: none; }
+  .habit-card.sliding-in { animation: slideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: none; }
+  .habit-card.undo-slide-in { animation: undoSlideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: none; }
+  @keyframes slideOut { 0% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(32px); } }
+  @keyframes slideIn { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes undoSlideIn { 0% { opacity: 0; transform: translateX(20px); } 100% { opacity: 1; transform: translateX(0); } }
 
-  .habit-card.sliding-out {
-    animation: slideOut 260ms ease forwards;
-    pointer-events: none;
-  }
-
-  .habit-card.sliding-in {
-    animation: slideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    pointer-events: none;
-  }
-
-  .habit-card.undo-slide-in {
-    animation: undoSlideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    pointer-events: none;
-  }
-
-  @keyframes slideOut {
-    0%   { opacity: 1; transform: translateX(0); }
-    100% { opacity: 0; transform: translateX(32px); }
-  }
-
-  @keyframes slideIn {
-    0%   { opacity: 0; transform: translateX(-20px); }
-    100% { opacity: 0.5; transform: translateX(0); }
-  }
-
-  @keyframes undoSlideIn {
-    0%   { opacity: 0; transform: translateX(20px); }
-    100% { opacity: 1; transform: translateX(0); }
-  }
-
-  /* Checkbox */
-  .habit-checkbox {
-    width: 18px;
-    height: 18px;
-    border-radius: 2px;
-    border: 1.5px solid var(--border-mid);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: all var(--transition);
-    color: transparent;
-    font-size: 10px;
-    font-weight: 600;
-  }
-
-  .habit-card.completed.routines-card .habit-checkbox {
-    border-color: var(--sage);
-    background: var(--sage);
-    color: var(--bg-base);
-  }
-
-  .habit-card.completed.content-card .habit-checkbox {
-    border-color: var(--amber);
-    background: var(--amber);
-    color: var(--bg-base);
-  }
-
-  /* Info */
-  .habit-info { flex: 1; min-width: 0; }
-
+  .habit-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .habit-name {
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 14px;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    letter-spacing: 0.01em;
-    transition: color var(--transition);
+    font-size: 16px; font-weight: 500; color: var(--text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-
-  .habit-card.completed .habit-name {
-    color: var(--text-secondary);
-    text-decoration: line-through;
-    text-decoration-color: var(--text-dim);
-  }
-
   .habit-sub {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-dim);
-    margin-top: 2px;
-    letter-spacing: 0.04em;
+    font-size: 12px; color: var(--text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .habit-goal-arrow { color: var(--amber); }
+  .habit-card.completed .habit-name { font-size: 15px; color: var(--text-secondary); }
+  .habit-card.completed .habit-sub { color: var(--text-dim); }
+  .habit-card.completed .habit-goal-arrow { color: var(--text-dim); }
+  .habit-card.skipped .habit-name, .habit-card.skipped .habit-sub { color: var(--text-dim); }
 
-  /* Right */
-  .habit-right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-    flex-shrink: 0;
+  .habit-check {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    border: 1.5px solid #3A3A3C;
+    display: flex; align-items: center; justify-content: center; color: #000;
   }
-
-  .streak-badge {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--amber);
-    letter-spacing: 0.05em;
-  }
-
-  .streak-zero {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-dim);
-  }
-
-  .xp-chip {
-    font-family: var(--font-mono);
-    font-size: 9px;
-    color: var(--text-dim);
-    letter-spacing: 0.06em;
-  }
+  .habit-card.completed .habit-check { border: 0; background: var(--amber); }
+  .habit-check svg { width: 14px; height: 14px; }
 
   /* ============================================================
      XP FLOAT POPUP
@@ -666,10 +430,6 @@
   }
   .tab-btn svg { width: 22px; height: 22px; }
   .tab-btn.active { color: var(--text-primary); font-weight: 600; }
-
-  /* Old footer stats bar: replaced by the Today header in v2. Kept in the
-     DOM (renderStats writes to it) until the Today rebuild removes it. */
-  .stats-bar { display: none !important; }
 
   /* ============================================================
      MISSIONS PAGE
@@ -854,7 +614,7 @@
 
   .settings-drawer {
     position: fixed;
-    top: 60px;
+    top: calc(64px + env(safe-area-inset-top));
     right: 16px;
     background: var(--bg-panel);
     border: 1px solid var(--border-mid);
@@ -908,32 +668,6 @@
   .settings-danger { color: #e05c5c; }
   .settings-danger:hover { background: rgba(224, 92, 92, 0.1); color: #e05c5c; }
      ============================================================ */
-  .yesterday-bar {
-    display: flex;
-    justify-content: flex-end;
-    padding: 4px 20px 0;
-    max-width: 560px;
-    margin: 0 auto;
-  }
-  .yesterday-toggle {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 4px 10px;
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    cursor: pointer;
-    transition: border-color var(--transition), color var(--transition);
-  }
-  .yesterday-toggle:hover { border-color: var(--border-mid); color: var(--text-secondary); }
-  .yesterday-toggle.active { border-color: var(--amber); color: var(--amber); }
-  .yesterday-icon { font-size: 8px; transition: transform var(--transition); }
-  .yesterday-toggle.active .yesterday-icon { transform: rotate(180deg); }
 
   /* ============================================================
      STATS PAGE (Progress tab) - tiles, heatmap, trend, weekly
@@ -1471,18 +1205,9 @@
     text-transform: uppercase;
     color: var(--text-secondary);
   }
-  .habit-card.skipped {
-    opacity: 0.35;
-  }
-  .habit-card.skipped .habit-name {
-    color: var(--text-dim);
-    text-decoration: line-through;
-    text-decoration-style: dashed;
-    text-decoration-color: var(--text-dim);
-  }
   .skip-toast {
     position: fixed;
-    bottom: 72px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%) translateY(8px);
     background: var(--bg-panel);
@@ -1549,60 +1274,40 @@
 </head>
 <body>
 
-<header class="player-header">
-  <div class="header-top">
-    <span class="game-title">WinLife</span>
-    <div class="header-right">
-      <span class="player-level" id="levelDisplay">LVL 01</span>
-      <button class="settings-btn" id="settingsBtn" title="Settings">⚙</button>
-    </div>
-  </div>
-  <div class="xp-section">
-    <div class="xp-labels">
-      <span class="xp-label-left">Experience</span>
-      <span class="xp-label-right" id="xpNumbers">0 / 100 XP</span>
-    </div>
-    <div class="xp-bar-track">
-      <div class="xp-bar-fill" id="xpBarFill" style="width: 0%"></div>
-    </div>
-  </div>
-</header>
-
-<div class="date-bar" id="dateDisplay"></div>
-
-<div class="yesterday-bar">
-  <button class="yesterday-toggle" id="yesterdayToggle">
-    <span class="yesterday-icon">◀</span>
-    <span class="yesterday-label" id="yesterdayLabel">Yesterday</span>
-  </button>
-</div>
-
 <div class="pages-wrapper" id="pagesWrapper">
 
 <!-- ── PAGE 1: HABITS ─────────────────────────────────────── -->
 <div class="page" id="pageHabits">
-<main class="main">
+<main class="main today-main">
 
-  <div class="section-header">
-    <div class="section-left">
-      <span class="section-title" id="routinesSectionTitle">Daily Routines</span>
-      <span class="section-tag routines">Discipline</span>
+  <div class="today-top">
+    <div class="day-switch">
+      <button class="day-switch-btn active" id="dayTodayBtn">Today</button>
+      <button class="day-switch-btn" id="yesterdayToggle">Yesterday</button>
     </div>
-    <span class="section-meta" id="routinesMeta">0 / 9</span>
+    <button class="profile-btn" id="settingsBtn" aria-label="Profile and settings">?</button>
   </div>
-  <div class="habits-list" id="routinesList"></div>
 
-  <div class="section-header">
-    <div class="section-left">
-      <span class="section-title" id="contentSectionTitle">Content Output</span>
-      <span class="section-tag content">Output</span>
+  <div class="today-summary">
+    <div class="today-date" id="dateDisplay"></div>
+    <div class="today-count">
+      <span class="today-count-num" id="todayCount">0 of 0</span>
+      <span class="today-count-label" id="todayCountLabel">done</span>
     </div>
-    <span class="section-meta" id="contentMeta">0 / 5</span>
+    <div class="today-segments" id="todaySegments"></div>
+    <div class="today-meta"><span id="levelLine"></span><span id="consistencyLine"></span></div>
   </div>
-  <div class="habits-list" id="contentList"></div>
 
-  <!-- FUTURE: quest board hooks here -->
-  <!-- FUTURE: character sheet / attributes panel hooks here -->
+  <div class="today-group" id="todoGroup">
+    <div class="today-group-title" id="todoTitle">Still to do</div>
+    <div class="habits-list today-card" id="todoList"></div>
+    <div class="today-empty hidden" id="todoEmpty"></div>
+  </div>
+
+  <div class="today-group" id="doneGroup">
+    <div class="today-group-title" id="doneTitle">Done</div>
+    <div class="habits-list today-card done-card" id="doneList"></div>
+  </div>
 
 </main>
 </div>
@@ -1658,28 +1363,6 @@
   <button class="tab-btn" data-page="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Goals</button>
   <button class="tab-btn" data-page="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg>Trends</button>
 </nav>
-
-<div class="stats-bar">
-  <div class="stat-item">
-    <span class="stat-value sage" id="statDone">0</span>
-    <span class="stat-label">Done</span>
-  </div>
-  <div class="stat-divider"></div>
-  <div class="stat-item">
-    <span class="stat-value amber" id="statTopStreak">0</span>
-    <span class="stat-label">Best Streak</span>
-  </div>
-  <div class="stat-divider"></div>
-  <div class="stat-item">
-    <span class="stat-value xp" id="statXPToday">0</span>
-    <span class="stat-label">XP Today</span>
-  </div>
-  <div class="stat-divider"></div>
-  <div class="stat-item">
-    <span class="stat-value" id="statLevel">1</span>
-    <span class="stat-label">Level</span>
-  </div>
-</div>
 
 <div class="onboarding-overlay hidden" id="authOverlay">
   <div class="ob-screen active">
@@ -2697,6 +2380,20 @@ const goalLogic = {
     return dateKeys.reduce((n, k) => n + (log[k] && log[k][habitId] === true ? 1 : 0), 0);
   },
 
+  // Like consistency() but across all habits: done / (planned - skipped)
+  // over the tracked days in dateKeys. null = nothing tracked yet.
+  overallConsistency(log, habitDefs, dateKeys) {
+    const keys = insightLogic.trackedKeys(log, dateKeys);
+    let done = 0, counted = 0;
+    keys.forEach(k => habitDefs.forEach(h => {
+      const v = log[k] && log[k][h.id];
+      if (v && v.skipped) return;
+      counted++;
+      if (v === true) done++;
+    }));
+    return counted ? done / counted : null;
+  },
+
   // Share of counted days the habit was done. Skipped days are left out
   // (a skip pauses, it does not count as a miss). Days before the first
   // tracked day of anything are left out too. null = not enough data.
@@ -2985,111 +2682,143 @@ async function refreshStreakReminder(habits, log) {
    FUTURE: renderCharacterSheet() plugs in here
    FUTURE: renderQuestBoard() plugs in here
    ================================================================ */
+// Today page shows today or yesterday (backfill); module-level so every
+// re-render keeps whichever day is on screen.
+let _viewingYesterday = false;
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+function escHtml(str) {
+  return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function getAreaColumns() {
+  return getDefinitions().columns || DEFAULT_COLUMNS;
+}
+
+// One line under the habit name: the goal it feeds (or its area / note),
+// plus the streak once it is worth mentioning.
+function habitSubline(habit, habits) {
+  const missionDefs = getDefinitions().missions;
+  const goal = goalLogic.habitGoal(habit, missionDefs);
+  const streak = (habits[habit.id] || {}).streak || 0;
+  const parts = [];
+  if (goal) {
+    parts.push(`<span class="habit-goal-arrow">&rarr;</span> ${escHtml(goal.label)}`);
+  } else {
+    const area = goalLogic.habitArea(habit, missionDefs);
+    const col = area && getAreaColumns().find(c => c.key === area);
+    if (col) parts.push(escHtml(col.label));
+    else if (habit.sub) parts.push(escHtml(habit.sub));
+  }
+  if (streak >= 2) parts.push(`${streak}-day streak`);
+  return parts.join(' &middot; ');
+}
+
 function renderHabitCard(habit, habits, log, yesterday = false) {
   const done    = yesterday ? habitLogic.isCompletedYesterday(log, habit.id) : habitLogic.isCompletedToday(log, habit.id);
   const skipped = yesterday ? false : habitLogic.isSkippedToday(log, habit.id);
-  const streak  = (habits[habit.id] || { streak: 0 }).streak;
 
   const row = document.createElement('div');
   row.className = 'card-row';
   row.dataset.id = habit.id;
 
-  // Skip hint layer - visible during right swipe (incomplete cards only)
-  const skipLayer = document.createElement('div');
-  skipLayer.className = 'skip-reveal';
-  skipLayer.innerHTML = `<span class="skip-hint">✕ Skip</span>`;
-
   // Undo / unskip layer - visible on left swipe
   const undoLayer = document.createElement('div');
   undoLayer.className = 'undo-reveal';
-  if (done)    undoLayer.innerHTML = `<button class="undo-btn" data-undo="${habit.id}">↩ Undo</button>`;
-  if (skipped) undoLayer.innerHTML = `<button class="undo-btn" data-unskip="${habit.id}">↩ Unskip</button>`;
+  if (done && !yesterday) undoLayer.innerHTML = `<button class="undo-btn" data-undo="${habit.id}">Undo</button>`;
+  if (skipped) undoLayer.innerHTML = `<button class="undo-btn" data-unskip="${habit.id}">Unskip</button>`;
 
   const card = document.createElement('div');
   card.className = `habit-card ${habit.section}-card${done ? ' completed' : ''}${skipped ? ' skipped' : ''}`;
   card.dataset.id = habit.id;
+  const sub = skipped ? 'Skipped today &middot; streak paused, not lost' : habitSubline(habit, habits);
+  const right = skipped
+    ? `<button class="habit-undo-pill" data-unskip="${habit.id}">Undo</button>`
+    : `<span class="habit-check">${done ? CHECK_SVG : ''}</span>`;
   card.innerHTML = `
-    <div class="habit-checkbox">${done ? '✓' : ''}</div>
     <div class="habit-info">
-      <div class="habit-name">${habit.label}</div>
-      <div class="habit-sub">${habit.sub}</div>
+      <div class="habit-name">${escHtml(habit.label)}</div>
+      ${sub ? `<div class="habit-sub">${sub}</div>` : ''}
     </div>
-    <div class="habit-right">
-      ${streak > 0
-        ? `<span class="streak-badge">🔥 ${streak}d</span>`
-        : `<span class="streak-zero">—</span>`}
-      <span class="xp-chip">${skipped ? 'skipped' : `+${habit.xp} xp`}</span>
-    </div>
+    ${right}
   `;
 
-  // Only show skip hint for incomplete cards
   row.appendChild(undoLayer);
   row.appendChild(card);
   return row;
 }
 
-function renderHabits(player, habits, log, yesterday = false) {
-  const rList = document.getElementById('routinesList');
-  const cList = document.getElementById('contentList');
-  rList.innerHTML = ''; cList.innerHTML = '';
+function renderHabits(player, habits, log, yesterday = _viewingYesterday) {
+  const todoList  = document.getElementById('todoList');
+  const doneList  = document.getElementById('doneList');
+  const todoEmpty = document.getElementById('todoEmpty');
+  todoList.innerHTML = ''; doneList.innerHTML = '';
 
-  const { sectionLabels } = getDefinitions();
-  document.getElementById('routinesSectionTitle').textContent = sectionLabels.routines;
-  document.getElementById('contentSectionTitle').textContent  = sectionLabels.content;
-
+  const defs = getHabitDefs();
   const isCompleted = (id) => yesterday
     ? habitLogic.isCompletedYesterday(log, id)
     : habitLogic.isCompletedToday(log, id);
   const isSkipped = (id) => yesterday ? false : habitLogic.isSkippedToday(log, id);
 
-  // Sort: incomplete first, skipped middle, completed last
-  const sorted = (arr) => [
-    ...arr.filter(h => !isCompleted(h.id) && !isSkipped(h.id)),
-    ...arr.filter(h =>  isSkipped(h.id)),
-    ...arr.filter(h =>  isCompleted(h.id)),
-  ];
+  const todo    = defs.filter(h => !isCompleted(h.id) && !isSkipped(h.id));
+  const skipped = defs.filter(h => isSkipped(h.id));
+  const done    = defs.filter(h => isCompleted(h.id));
 
-  const routines = sorted(getHabitDefs().filter(h => h.section === 'routines'));
-  const content  = sorted(getHabitDefs().filter(h => h.section === 'content'));
-  routines.forEach(h => rList.appendChild(renderHabitCard(h, habits, log, yesterday)));
-  content.forEach(h  => cList.appendChild(renderHabitCard(h, habits, log, yesterday)));
+  [...todo, ...skipped].forEach(h => todoList.appendChild(renderHabitCard(h, habits, log, yesterday)));
+  done.forEach(h => doneList.appendChild(renderHabitCard(h, habits, log, yesterday)));
 
-  const rDone    = routines.filter(h => isCompleted(h.id)).length;
-  const cDone    = content.filter(h  => isCompleted(h.id)).length;
-  const rSkipped = routines.filter(h => isSkipped(h.id)).length;
-  const cSkipped = content.filter(h  => isSkipped(h.id)).length;
-  const rMeta = rSkipped > 0 ? `${rDone} / ${routines.length - rSkipped} · ${rSkipped} skipped` : `${rDone} / ${routines.length}`;
-  const cMeta = cSkipped > 0 ? `${cDone} / ${content.length  - cSkipped} · ${cSkipped} skipped`  : `${cDone} / ${content.length}`;
-  document.getElementById('routinesMeta').textContent = rMeta;
-  document.getElementById('contentMeta').textContent  = cMeta;
+  // Empty / all-done states
+  todoList.classList.toggle('hidden', todo.length + skipped.length === 0);
+  todoEmpty.classList.toggle('hidden', todo.length + skipped.length > 0);
+  if (defs.length === 0) {
+    todoEmpty.innerHTML = '<span>No habits yet.</span><button id="todoAddHabit">Add a habit</button>';
+    document.getElementById('todoAddHabit').addEventListener('click', () => document.getElementById('editHabitsBtn').click());
+  } else {
+    todoEmpty.innerHTML = `<span>${yesterday ? 'Yesterday is fully logged.' : 'Everything done today. Well played.'}</span>`;
+  }
+  document.getElementById('todoTitle').textContent = 'Still to do';
+
+  const doneXP = done.reduce((sum, h) => sum + h.xp, 0) + (defs.length > 0 && done.length === defs.length ? 20 : 0);
+  document.getElementById('doneGroup').classList.toggle('hidden', done.length === 0);
+  document.getElementById('doneTitle').textContent = yesterday ? 'Done yesterday' : `Done · +${doneXP} XP`;
+
+  // "4 of 6 done" - skipped habits leave the count (a skip is a pause)
+  const counted = defs.length - skipped.length;
+  document.getElementById('todayCount').textContent = `${done.length} of ${counted}`;
+  document.getElementById('todayCountLabel').textContent = skipped.length ? `done · ${skipped.length} skipped` : 'done';
+  const seg = document.getElementById('todaySegments');
+  const segs = [...done.map(() => 'done'), ...todo.map(() => ''), ...skipped.map(() => 'skipped')];
+  seg.style.gridTemplateColumns = `repeat(${Math.max(segs.length, 1)}, minmax(0, 1fr))`;
+  seg.innerHTML = segs.map(c => `<span class="today-seg ${c}"></span>`).join('');
 }
 
 function renderXP(player) {
-  const needed = xpLogic.xpForLevel(player.level);
-  document.getElementById('xpBarFill').style.width   = `${xpLogic.barPercent(player)}%`;
-  document.getElementById('levelDisplay').textContent = `LVL ${String(player.level).padStart(2,'0')}`;
-  document.getElementById('xpNumbers').textContent   = `${player.currentXP} / ${needed} XP`;
+  const pct = Math.floor(xpLogic.barPercent(player));
+  document.getElementById('levelLine').textContent = `Level ${player.level} · ${pct}% to ${player.level + 1}`;
+  const setup = JSON.parse(localStorage.getItem(KEYS.setup) || 'null');
+  const name = (setup && setup.name) || player.name || '';
+  document.getElementById('settingsBtn').textContent = name ? name.trim().charAt(0).toUpperCase() : '?';
 }
 
+// Share of the last 7 full days (today excluded, it is still running)
+// where planned habits were done. Hidden until there is a tracked day.
 function renderStats(player, habits, log) {
-  const done    = getHabitDefs().filter(h => habitLogic.isCompletedToday(log, h.id)).length;
-  const todayXP = getHabitDefs().filter(h => habitLogic.isCompletedToday(log, h.id)).reduce((s,h) => s+h.xp, 0);
-  const top     = Object.values(habits).reduce((m,h) => Math.max(m, h.streak||0), 0);
-  document.getElementById('statDone').textContent      = done;
-  document.getElementById('statTopStreak').textContent = top;
-  document.getElementById('statXPToday').textContent   = todayXP;
-  document.getElementById('statLevel').textContent     = player.level;
+  const keys = statsLogic.dateKeysForRange(8).map(d => d.key).slice(0, 7);
+  const pct = goalLogic.overallConsistency(log, getHabitDefs(), keys);
+  document.getElementById('consistencyLine').textContent =
+    pct === null ? '' : `${Math.round(pct * 100)}% consistent this week`;
 }
 
 function renderDate() {
   const days   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const d = new Date();
-  document.getElementById('dateDisplay').textContent =
-    `${days[d.getDay()]}  ·  ${months[d.getMonth()]} ${d.getDate()},  ${d.getFullYear()}`;
+  if (_viewingYesterday) d.setDate(d.getDate() - 1);
+  document.getElementById('dateDisplay').textContent = `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
 }
 
-function renderAll(player, habits, log, missions, onMissionUpdate, yesterday = false) {
+function renderAll(player, habits, log, missions, onMissionUpdate, yesterday = _viewingYesterday) {
   renderDate(); renderXP(player); renderHabits(player, habits, log, yesterday); renderStats(player, habits, log);
   if (missions && onMissionUpdate) renderMissions(missions, onMissionUpdate);
 }
@@ -3166,6 +2895,7 @@ function attachSwipeListeners(list, getState, commitState, rerender) {
 
   // -- Touch events ----------------------------------------------
   list.addEventListener('touchstart', (e) => {
+    if (_viewingYesterday) return;
     const row = e.target.closest('.card-row');
     if (!row) return;
     const card = row.querySelector('.habit-card');
@@ -3229,6 +2959,7 @@ function attachSwipeListeners(list, getState, commitState, rerender) {
 
   // -- Mouse events (desktop) ------------------------------------
   list.addEventListener('mousedown', (e) => {
+    if (_viewingYesterday) return;
     const row = e.target.closest('.card-row');
     if (!row) return;
     const card = row.querySelector('.habit-card');
@@ -3351,7 +3082,7 @@ function attachSwipeListeners(list, getState, commitState, rerender) {
       rerender();
 
       // Animate the newly-uncompleted card sliding in at top
-      const newRow = list.querySelector(`[data-id="${habitId}"]`);
+      const newRow = document.querySelector(`#todoList [data-id="${habitId}"]`);
       if (newRow) {
         const newCard = newRow.querySelector('.habit-card');
         if (newCard) {
@@ -3398,7 +3129,7 @@ function handleClick(e, state, onCommit, onRender) {
 
   setTimeout(() => {
     onRender();
-    const list = card.closest('.habits-list');
+    const list = document.getElementById('doneList');
     if (list) {
       const newRow  = list.querySelector(`[data-id="${habit.id}"]`);
       const newCard = newRow?.querySelector('.habit-card');
@@ -4249,14 +3980,7 @@ function init() {
   const commitState = (next) => { ({ player, habits, log } = next); };
   const rerender    = () => renderAll(player, habits, log, missions, onMissionUpdate);
 
-  const rList = document.getElementById('routinesList');
-  const cList = document.getElementById('contentList');
-
-  rList.addEventListener('click', (e) => { if (viewingYesterday) return; handleClick(e, getState(), commitState, rerender); });
-  cList.addEventListener('click', (e) => { if (viewingYesterday) return; handleClick(e, getState(), commitState, rerender); });
-
-  attachSwipeListeners(rList, getState, commitState, rerender);
-  attachSwipeListeners(cList, getState, commitState, rerender);
+  const habitLists = [document.getElementById('todoList'), document.getElementById('doneList')];
 
   initNavigation((page) => {
     // Re-render missions/stats when switching to that page (keeps state fresh)
@@ -4264,50 +3988,44 @@ function init() {
     if (page === 2) renderStatsPage(player, habits, log);
   });
 
-  // -- Yesterday toggle -----------------------------------------
-  let viewingYesterday = false;
+  // Backfill: tapping an open habit while viewing yesterday completes it for yesterday
+  function completeYesterdayFromCard(card) {
+    const habit = getHabitDefs().find(h => h.id === card.dataset.id);
+    if (!habit || habitLogic.isCompletedYesterday(log, habit.id)) return;
+    ({ log, habits } = habitLogic.completeYesterday(log, habits, habit.id));
+    const { player: p, levelsGained } = xpLogic.addXP(player, habit.xp);
+    player = p;
+    saveState(player, habits, log);
+    showXPPopup(habit.xp, card);
+    card.classList.add('sliding-out');
+    setTimeout(() => renderAll(player, habits, log, missions, onMissionUpdate), 240);
+    if (levelsGained > 0) setTimeout(() => showLevelUp(player.level), 350);
+  }
+
+  habitLists.forEach(list => {
+    list.addEventListener('click', (e) => {
+      if (e.target.closest('[data-unskip], .undo-btn')) return; // handled by swipe listeners
+      if (_viewingYesterday) {
+        const card = e.target.closest('.habit-card');
+        if (card) completeYesterdayFromCard(card);
+        return;
+      }
+      handleClick(e, getState(), commitState, rerender);
+    });
+    attachSwipeListeners(list, getState, commitState, rerender);
+  });
+
+  // -- Today / Yesterday switch ---------------------------------
+  const dayTodayBtn     = document.getElementById('dayTodayBtn');
   const yesterdayToggle = document.getElementById('yesterdayToggle');
-  const yesterdayLabel  = document.getElementById('yesterdayLabel');
-
-  yesterdayToggle.addEventListener('click', () => {
-    viewingYesterday = !viewingYesterday;
-    yesterdayToggle.classList.toggle('active', viewingYesterday);
-    yesterdayLabel.textContent = viewingYesterday ? 'Today' : 'Yesterday';
-    renderHabits(player, habits, log, viewingYesterday);
-  });
-
-  // Yesterday habit completion
-  rList.addEventListener('click', (e) => {
-    if (!viewingYesterday) return;
-    const card = e.target.closest('.habit-card');
-    if (!card) return;
-    const habit = getHabitDefs().find(h => h.id === card.dataset.id);
-    if (!habit || habitLogic.isCompletedYesterday(log, habit.id)) return;
-    ({ log, habits } = habitLogic.completeYesterday(log, habits, habit.id));
-    const { player: p, levelsGained } = xpLogic.addXP(player, habit.xp);
-    player = p;
-    saveState(player, habits, log);
-    showXPPopup(habit.xp, card);
-    card.classList.add('sliding-out');
-    setTimeout(() => renderHabits(player, habits, log, true), 240);
-    if (levelsGained > 0) setTimeout(() => showLevelUp(player.level), 350);
-  });
-
-  cList.addEventListener('click', (e) => {
-    if (!viewingYesterday) return;
-    const card = e.target.closest('.habit-card');
-    if (!card) return;
-    const habit = getHabitDefs().find(h => h.id === card.dataset.id);
-    if (!habit || habitLogic.isCompletedYesterday(log, habit.id)) return;
-    ({ log, habits } = habitLogic.completeYesterday(log, habits, habit.id));
-    const { player: p, levelsGained } = xpLogic.addXP(player, habit.xp);
-    player = p;
-    saveState(player, habits, log);
-    showXPPopup(habit.xp, card);
-    card.classList.add('sliding-out');
-    setTimeout(() => renderHabits(player, habits, log, true), 240);
-    if (levelsGained > 0) setTimeout(() => showLevelUp(player.level), 350);
-  });
+  function setDay(yesterday) {
+    _viewingYesterday = yesterday;
+    dayTodayBtn.classList.toggle('active', !yesterday);
+    yesterdayToggle.classList.toggle('active', yesterday);
+    renderAll(player, habits, log, missions, onMissionUpdate);
+  }
+  dayTodayBtn.addEventListener('click', () => setDay(false));
+  yesterdayToggle.addEventListener('click', () => setDay(true));
 
   // -- Settings drawer ------------------------------------------
   const settingsBtn      = document.getElementById('settingsBtn');
@@ -5101,18 +4819,18 @@ async function runAuth(onComplete) {
    ================================================================ */
 const COACH_STEPS = [
   { text: "Tap any habit to mark it done. You'll earn XP instantly.",
-    target: () => document.querySelector('#routinesList .card-row') },
+    target: () => document.querySelector('#todoList .card-row') },
   { text: 'Swipe a completed habit left to undo it.',
-    target: () => document.querySelector('#routinesList .card-row') },
+    target: () => document.querySelector('#todoList .card-row') },
   { text: 'Swipe an incomplete habit right to skip it for today.',
-    target: () => document.querySelector('#routinesList .card-row') },
-  { text: 'Finish every habit in both sections for a +20 XP bonus.',
-    target: () => document.getElementById('routinesMeta') },
+    target: () => document.querySelector('#todoList .card-row') },
+  { text: 'Finish every habit of the day for a +20 XP bonus.',
+    target: () => document.getElementById('todaySegments') },
 ];
 
 function maybeShowCoachMarks() {
   if (localStorage.getItem(KEYS.coachmarks) !== null) return; // already shown or skipped
-  if (!document.querySelector('#routinesList .card-row')) {
+  if (!document.querySelector('#todoList .card-row')) {
     // Nothing to demo (all habits skipped during onboarding) - mark seen
     // so this never awkwardly appears later once habits are added.
     localStorage.setItem(KEYS.coachmarks, '1');

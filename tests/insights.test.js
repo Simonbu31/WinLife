@@ -149,3 +149,15 @@ test('slipping ignores skips and small numbers of misses', () => {
   });
   assert.strictEqual(insightLogic.slipping(log, habits, ks), null); // 3 misses < 4
 });
+
+test('overallConsistency counts all habits, skips excluded', () => {
+  const ks = keys(3);
+  const log = {
+    [ks[0]]: { workout: true, read: true },
+    [ks[1]]: { workout: true, post: { skipped: true, prevStreak: 0 } },
+    [ks[2]]: {},
+  };
+  // day0 2/4, day1 1/3, day2 0/4 -> 3/11
+  assert.strictEqual(goalLogic.overallConsistency(log, habits, ks), 3 / 11);
+  assert.strictEqual(goalLogic.overallConsistency({}, habits, ks), null);
+});
