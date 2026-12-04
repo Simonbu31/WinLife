@@ -517,61 +517,123 @@
   }
   .settings-btn:hover { color: var(--text-secondary); }
 
+  /* Settings: full-screen page sliding in from the right (v2) */
   .settings-drawer {
     position: fixed;
-    top: calc(64px + env(safe-area-inset-top));
-    right: 16px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-mid);
-    border-radius: var(--radius-lg);
-    padding: 8px;
-    z-index: 500;
-    min-width: 180px;
-    opacity: 0;
-    transform: translateY(-6px);
-    pointer-events: none;
-    transition: opacity 160ms ease, transform 160ms ease;
+    inset: 0;
+    background: var(--bg-base);
+    z-index: 550;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 260ms cubic-bezier(.2,.8,.2,1), visibility 0s linear 260ms;
   }
   .settings-drawer.open {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: all;
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 260ms cubic-bezier(.2,.8,.2,1), visibility 0s;
   }
-  .settings-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 499;
+  .settings-backdrop { display: none; }
+  .settings-inner {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: calc(8px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
-  .settings-backdrop.open { display: block; }
-  .settings-title {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    padding: 4px 8px 6px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 4px;
-  }
+  .settings-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 44px; }
+  .settings-back { justify-self: start; background: none; border: 0; color: var(--amber); font: inherit; font-size: 16px; min-height: 44px; padding: 0; cursor: pointer; }
+  .settings-heading { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); }
+  .settings-profile { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--bg-card); }
+  .settings-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--border-mid); color: var(--text-primary); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; flex: none; }
+  .settings-profile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .settings-profile-name { font-size: 16px; font-weight: 500; color: var(--text-primary); }
+  .settings-profile-sub { font-size: 12px; color: var(--text-secondary); }
+  .settings-group { display: flex; flex-direction: column; gap: 6px; }
+  .settings-title { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-secondary); padding: 0 4px; text-transform: uppercase; }
+  .settings-card { border-radius: 14px; background: var(--bg-card); overflow: hidden; }
   .settings-action {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     width: 100%;
-    padding: 8px 10px;
+    min-height: 52px;
+    padding: 8px 16px;
+    box-sizing: border-box;
     background: none;
-    border: none;
-    border-radius: var(--radius);
-    color: var(--text-secondary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
+    border: 0;
+    border-bottom: 1px solid var(--bg-card-hover);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 15px;
     text-align: left;
     cursor: pointer;
-    transition: background var(--transition), color var(--transition);
   }
-  .settings-action:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-  .settings-danger { color: #e05c5c; }
-  .settings-danger:hover { background: rgba(224, 92, 92, 0.1); color: #e05c5c; }
+  .settings-card > .settings-action:last-child { border-bottom: 0; }
+  .settings-action:active { background: var(--bg-card-hover); }
+  .settings-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .settings-row-sub { font-size: 12px; color: var(--text-secondary); }
+  .settings-row-sub:empty { display: none; }
+  .settings-row-value { font-size: 14px; color: var(--text-secondary); white-space: nowrap; }
+  .settings-row-value.accent { color: var(--amber); }
+  .settings-footer { margin-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .settings-footer-link { background: none; border: 0; font: inherit; font-size: 13px; color: var(--text-dim); min-height: 36px; cursor: pointer; }
+  .settings-danger { color: var(--rust); }
+  .settings-version { font-size: 12px; color: #48484A; }
+
+  /* Habit sheet: "New habit" / "Edit habit" bottom sheet (v2) */
+  .habit-sheet-backdrop { position: fixed; inset: 0; z-index: 700; background: rgba(0,0,0,0.6); display: flex; align-items: flex-end; justify-content: center; }
+  .habit-sheet-backdrop.hidden { display: none; }
+  .habit-sheet {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100% - 44px - env(safe-area-inset-top));
+    overflow-y: auto;
+    border-radius: 22px 22px 0 0;
+    background: var(--bg-card);
+    padding: 10px 20px calc(28px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    animation: sheetUp 240ms cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .habit-sheet-grip { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #3A3A3C; }
+  .habit-sheet-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .habit-sheet-top h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); }
+  .habit-sheet-cancel, .habit-sheet-save { background: none; border: 0; font: inherit; font-size: 16px; min-height: 44px; cursor: pointer; padding: 0; }
+  .habit-sheet-cancel { justify-self: start; color: var(--text-secondary); }
+  .habit-sheet-save { justify-self: end; color: var(--amber); font-weight: 600; }
+  .habit-sheet-field { display: flex; flex-direction: column; gap: 8px; }
+  .habit-sheet-label { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+  .habit-sheet-input { height: 50px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-mid); background: var(--bg-card-hover); color: var(--text-primary); font: inherit; font-size: 16px; outline: none; box-sizing: border-box; width: 100%; }
+  .habit-sheet-input:focus { border-color: var(--amber); }
+  .habit-sheet-input.small { height: 44px; font-size: 15px; }
+  .habit-sheet-goals { border-radius: 14px; background: var(--bg-card-hover); overflow: hidden; }
+  .habit-goal-option { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--border-mid); background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+  .habit-goal-option:last-child { border-bottom: 0; }
+  .habit-goal-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .habit-goal-option-label { font-size: 15px; font-weight: 500; }
+  .habit-goal-option-sub { font-size: 12px; color: var(--text-secondary); }
+  .habit-goal-radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #48484A; box-sizing: border-box; flex: none; }
+  .habit-goal-option.selected .habit-goal-radio { border: 6px solid var(--amber); }
+  .habit-type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .habit-type-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 72px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid transparent; background: var(--bg-card-hover); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+  .habit-type-card.selected { border-color: var(--amber); }
+  .habit-type-title { font-size: 15px; font-weight: 600; }
+  .habit-type-sub { font-size: 12px; color: var(--text-secondary); }
+  .habit-sheet-note { font-size: 12px; color: var(--text-dim); }
+  .habit-sheet-error { font-size: 13px; color: var(--rust); min-height: 0; }
+  .habit-sheet-error:empty { display: none; }
+  .habit-sheet-delete.hidden { display: none; }
+  .habit-sheet-delete { background: none; border: 0; color: var(--rust); font: inherit; font-size: 15px; min-height: 44px; cursor: pointer; }
+
+  /* Edit Habits list (v2): one list per type, rows open the habit sheet */
+  .editor-new-habit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px; border: 1px dashed #3A3A3C; background: none; color: var(--amber); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .editor-section-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; margin-top: 10px; padding: 0 2px; }
 
   /* ============================================================
      STATS PAGE (Progress tab) - tiles, heatmap, trend, weekly
@@ -993,6 +1055,37 @@
   .paywall-nudge:hover { color: var(--amber); }
   .paywall-nudge.hidden { display: none; }
 
+  /* Paywall v2: sold on insights (D9) */
+  .paywall-v2 { background: radial-gradient(80% 35% at 50% 0%, rgba(217,178,106,0.14) 0%, rgba(0,0,0,0) 70%), var(--bg-base); align-items: stretch; }
+  .paywall-v2 .ob-screen { width: 100%; }
+  .paywall-inner { max-width: 440px; margin: 0 auto; min-height: 100%; box-sizing: border-box; padding: calc(12px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 22px; }
+  .paywall-topbar { display: flex; justify-content: flex-end; }
+  .paywall-v2 .paywall-close { position: static; width: 36px; height: 36px; border-radius: 50%; background: var(--bg-card-hover); color: var(--text-secondary); font-size: 15px; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .paywall-head { display: flex; flex-direction: column; gap: 8px; }
+  .paywall-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--amber); }
+  .paywall-title { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; color: var(--text-primary); }
+  .paywall-lede { margin: 0; font-size: 15px; color: var(--text-secondary); line-height: 1.4; }
+  .paywall-v2 .paywall-features { gap: 14px; margin: 0; }
+  .paywall-v2 .paywall-feature { display: flex; gap: 12px; font-size: 15px; color: var(--text-primary); }
+  .paywall-v2 .paywall-feature::before { content: none; }
+  .paywall-v2 .paywall-feature b { display: block; font-weight: 500; }
+  .paywall-v2 .paywall-feature small { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .paywall-diamond { color: var(--amber); }
+  .paywall-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .paywall-v2 .paywall-plans { gap: 8px; margin: 0; }
+  .paywall-v2 .paywall-plan { min-height: 64px; padding: 10px 16px; border-radius: 14px; border: 1.5px solid var(--border-mid); background: var(--bg-card); }
+  .paywall-v2 .paywall-plan.selected { border-color: var(--amber); background: var(--bg-card); }
+  .paywall-v2 .paywall-plan-name { font-size: 16px; font-weight: 600; font-family: inherit; }
+  .paywall-v2 .paywall-plan-sub { font-size: 12px; color: var(--text-secondary); font-family: inherit; margin-top: 2px; }
+  .paywall-v2 .paywall-plan-price { font-size: 14px; color: #C7C7CC; font-family: inherit; }
+  .paywall-v2 .paywall-plan-badge { position: static; display: inline-block; vertical-align: 2px; margin-left: 4px; font-size: 10px; color: #000; background: var(--amber); padding: 2px 6px; border-radius: 5px; font-family: inherit; }
+  .paywall-cta { margin-top: 6px; min-height: 54px; border: 0; border-radius: 14px; background: var(--amber); color: #000; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .paywall-cta:disabled { opacity: 0.6; }
+  .paywall-v2 .paywall-trial-note { margin: 0; color: var(--text-dim); }
+  .paywall-links { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: #48484A; }
+  .paywall-link { background: none; border: 0; padding: 6px 0; font: inherit; font-size: 12px; color: var(--text-dim); text-decoration: none; cursor: pointer; }
+  .paywall-v2 .paywall-legal { font-family: inherit; font-size: 11px; color: #48484A; margin: 0; }
+
   .feedback-modal {
     position: fixed;
     inset: 0;
@@ -1400,78 +1493,137 @@
 
 </div><!-- /onboarding-overlay -->
 
-<div class="onboarding-overlay hidden" id="paywallOverlay">
+<div class="onboarding-overlay paywall-v2 hidden" id="paywallOverlay">
   <div class="ob-screen active">
-    <div class="ob-inner" style="position:relative">
-      <button class="paywall-close" id="paywallCloseBtn" aria-label="Close">&times;</button>
-      <div class="ob-eyebrow">WinLife</div>
-      <h1 class="ob-title">WinLife Pro</h1>
-      <p class="ob-sub">Unlock unlimited habits and your full progress history.</p>
+    <div class="ob-inner paywall-inner">
+      <div class="paywall-topbar"><button class="paywall-close" id="paywallCloseBtn" aria-label="Close">&#10005;</button></div>
+      <div class="paywall-head">
+        <span class="paywall-eyebrow">WINLIFE PRO</span>
+        <h1 class="paywall-title">See what's actually working.</h1>
+        <p class="paywall-lede">Tracking is free. Pro turns your data into answers.</p>
+      </div>
 
       <div class="paywall-features">
-        <div class="paywall-feature">Unlimited habits (free is capped at 10)</div>
-        <div class="paywall-feature">Full progress history (free is capped to 90 days)</div>
-        <div class="paywall-feature">Support new features as they ship</div>
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Which habits lift your day</b><small>and which ones keep slipping, and when</small></span></div>
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Where you're growing</b><small>month-by-month trend for every area</small></span></div>
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Your full history</b><small>every day since you started, not just 90</small></span></div>
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Unlimited habits</b><small>free keeps 10, plenty to start</small></span></div>
       </div>
 
-      <div class="paywall-plans" id="paywallPlans">
-        <div class="paywall-plan" data-product="winlife_pro_yearly">
-          <span class="paywall-plan-badge">Best value</span>
-          <div>
-            <div class="paywall-plan-name">Yearly</div>
-            <div class="paywall-plan-sub" data-price-sub="winlife_pro_yearly">€24.99 / year</div>
+      <div class="paywall-bottom">
+        <div class="paywall-plans" id="paywallPlans">
+          <div class="paywall-plan" data-product="winlife_pro_yearly">
+            <div class="paywall-plan-text">
+              <div class="paywall-plan-name">Yearly <span class="paywall-plan-badge">Best value</span></div>
+              <div class="paywall-plan-sub" data-price-sub="winlife_pro_yearly">&euro;24.99 / year</div>
+            </div>
+            <div class="paywall-plan-price" data-price="winlife_pro_yearly">&euro;24.99</div>
           </div>
-          <div class="paywall-plan-price" data-price="winlife_pro_yearly">€24.99</div>
-        </div>
-        <div class="paywall-plan" data-product="winlife_pro_monthly">
-          <div>
-            <div class="paywall-plan-name">Monthly</div>
-            <div class="paywall-plan-sub" data-price-sub="winlife_pro_monthly">Billed monthly</div>
+          <div class="paywall-plan" data-product="winlife_pro_monthly">
+            <div class="paywall-plan-text">
+              <div class="paywall-plan-name">Monthly</div>
+              <div class="paywall-plan-sub" data-price-sub="winlife_pro_monthly">Billed monthly</div>
+            </div>
+            <div class="paywall-plan-price" data-price="winlife_pro_monthly">&euro;3.99</div>
           </div>
-          <div class="paywall-plan-price" data-price="winlife_pro_monthly">€3.99</div>
         </div>
+
+        <div class="paywall-error" id="paywallError"></div>
+        <button class="paywall-cta" id="paywallSubscribeBtn">Continue</button>
+        <p class="paywall-trial-note" id="paywallTrialNote"></p>
+        <div class="paywall-links">
+          <button class="paywall-link" id="paywallRedeemCodeBtn">Redeem code</button><span>&middot;</span>
+          <button class="paywall-link" id="paywallRestoreBtn">Restore</button><span>&middot;</span>
+          <a class="paywall-link" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank">Terms</a><span>&middot;</span>
+          <a class="paywall-link" href="https://simonbu31.github.io/WinLife/privacy.html" target="_blank">Privacy</a>
+        </div>
+        <p class="paywall-legal">Auto-renews until cancelled. Manage or cancel anytime in your Apple ID subscription settings.</p>
       </div>
-
-      <div class="paywall-error" id="paywallError"></div>
-
-      <button class="ob-btn" id="paywallSubscribeBtn">Continue -&gt;</button>
-      <p class="paywall-trial-note" id="paywallTrialNote"></p>
-      <button class="ob-skip" id="paywallRedeemCodeBtn">Have an offer code?</button>
-      <button class="ob-skip" id="paywallRestoreBtn">Restore purchases</button>
-
-      <p class="paywall-legal">
-        Auto-renews until cancelled. Manage or cancel anytime in your Apple ID subscription settings.
-        <a href="https://simonbu31.github.io/WinLife/privacy.html" target="_blank">Privacy Policy</a> ·
-        <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank">Terms of Use</a>
-      </p>
     </div>
   </div>
 </div>
 
-<div class="settings-drawer" id="settingsDrawer">
+<div class="settings-drawer" id="settingsDrawer" role="dialog" aria-label="Settings">
   <div class="settings-inner">
-    <div class="settings-title">Premium</div>
-    <button class="settings-action" id="premiumBtn" style="display:flex; justify-content:space-between; align-items:center;">
-      <span id="premiumBtnLabel">✨ Upgrade to WinLife Pro</span>
-    </button>
-    <div class="settings-title">Data</div>
-    <button class="settings-action" id="exportBtn">↓ Export progress</button>
-    <label class="settings-action" for="importFile">↑ Import progress</label>
-    <input type="file" id="importFile" style="display:none">
-    <div class="settings-title" style="margin-top:8px">Customize</div>
-    <button class="settings-action" id="editHabitsBtn">✎ Edit Habits</button>
-    <button class="settings-action" id="editGoalsBtn">✎ Edit Goals</button>
-    <div class="settings-title" style="margin-top:8px">Notifications</div>
-    <button class="settings-action" id="reminderBtn" style="display:flex; justify-content:space-between; align-items:center;">
-      <span>🔔 Daily Reminder</span>
-      <span id="reminderStatus" style="color:var(--text-dim); font-size:10px; margin-left:12px; white-space:nowrap;">Off</span>
-    </button>
-    <div class="settings-title" style="margin-top:8px">Account</div>
-    <button class="settings-action" id="signOutBtn">→ Sign out</button>
-    <button class="settings-action settings-danger" id="deleteAccountBtn">✕ Delete Account</button>
-    <div class="settings-title" style="margin-top:8px">Feedback</div>
-    <button class="settings-action" id="feedbackBtn">↗ Report a bug</button>
-    <button class="settings-action" id="referralBtn">🎟 Redeem referral code</button>
+    <div class="settings-top">
+      <button class="settings-back" id="settingsBackBtn">&lsaquo; Today</button>
+      <h1 class="settings-heading">Settings</h1>
+      <span></span>
+    </div>
+
+    <div class="settings-profile">
+      <span class="settings-avatar" id="settingsAvatar">?</span>
+      <span class="settings-profile-text">
+        <span class="settings-profile-name" id="settingsName">You</span>
+        <span class="settings-profile-sub" id="settingsSyncStatus">On this device only</span>
+      </span>
+    </div>
+
+    <div class="settings-group">
+      <span class="settings-title">Account</span>
+      <div class="settings-card">
+        <button class="settings-action" id="signOutBtn">Sign out</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <span class="settings-title">Reminders</span>
+      <div class="settings-card">
+        <button class="settings-action" id="reminderBtn">
+          <span class="settings-row-text"><span>Daily reminder</span><span class="settings-row-sub">A nudge to check in. Plus an evening one at 18:00 if a long streak is still open.</span></span>
+          <span class="settings-row-value" id="reminderStatus">Off</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <span class="settings-title">Your system</span>
+      <div class="settings-card">
+        <button class="settings-action" id="editHabitsBtn">
+          <span class="settings-row-text"><span>Habits</span><span class="settings-row-sub" id="settingsHabitsSub"></span></span>
+          <span class="settings-row-value">&rsaquo;</span>
+        </button>
+        <button class="settings-action" id="editGoalsBtn">
+          <span class="settings-row-text"><span>Goals and areas</span><span class="settings-row-sub" id="settingsGoalsSub"></span></span>
+          <span class="settings-row-value">&rsaquo;</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <span class="settings-title">Plan</span>
+      <div class="settings-card">
+        <button class="settings-action" id="premiumBtn">
+          <span class="settings-row-text"><span>WinLife Pro</span><span class="settings-row-sub">Insights and your full history</span></span>
+          <span class="settings-row-value accent" id="premiumBtnLabel">Try free</span>
+        </button>
+        <button class="settings-action" id="referralBtn">
+          <span class="settings-row-text"><span>Redeem referral code</span></span>
+          <span class="settings-row-value">&rsaquo;</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <span class="settings-title">Data</span>
+      <div class="settings-card">
+        <button class="settings-action" id="exportBtn">
+          <span class="settings-row-text"><span>Export backup</span><span class="settings-row-sub">JSON file of everything</span></span>
+          <span class="settings-row-value">&rsaquo;</span>
+        </button>
+        <label class="settings-action" for="importFile">
+          <span class="settings-row-text"><span>Import backup</span></span>
+          <span class="settings-row-value">&rsaquo;</span>
+        </label>
+      </div>
+      <input type="file" id="importFile" style="display:none">
+    </div>
+
+    <div class="settings-footer">
+      <button class="settings-footer-link" id="feedbackBtn">Report a bug</button>
+      <button class="settings-footer-link settings-danger" id="deleteAccountBtn">Delete account</button>
+      <span class="settings-version">WinLife 2.0</span>
+    </div>
   </div>
 </div>
 <div class="settings-backdrop" id="settingsBackdrop"></div>
@@ -1532,22 +1684,15 @@
 
 <div class="feedback-modal editor-modal hidden" id="habitsEditorModal">
   <div class="feedback-box editor-box">
-    <div class="feedback-title">Edit Habits</div>
+    <div class="feedback-title">Habits</div>
+    <p class="feedback-sub">Tap a habit to change its name, goal or type. Drag to reorder.</p>
     <div class="editor-scroll">
-      <input class="editor-heading-input" id="editRoutinesHeading" type="text" maxlength="30" placeholder="Section name">
-      <div class="ob-add-row">
-        <input class="ob-input ob-input-sm" id="editRoutineLabel" type="text" placeholder="Habit name" maxlength="40">
-        <input class="ob-input ob-input-sm" id="editRoutineSub" type="text" placeholder="Sub-label (optional)" maxlength="40">
-        <button class="ob-add-btn" id="editRoutineAdd">+ Add</button>
-      </div>
+      <button class="editor-new-habit" id="editNewHabitBtn">+ New habit</button>
+      <input type="hidden" id="editRoutinesHeading">
+      <div class="editor-section-title" id="editRoutinesTitle">Routines</div>
       <div class="ob-list" id="editRoutineList"></div>
-
-      <input class="editor-heading-input" id="editOutputHeading" type="text" maxlength="30" placeholder="Section name" style="margin-top:16px">
-      <div class="ob-add-row">
-        <input class="ob-input ob-input-sm" id="editOutputLabel" type="text" placeholder="Output habit" maxlength="40">
-        <input class="ob-input ob-input-sm" id="editOutputSub" type="text" placeholder="Sub-label (optional)" maxlength="40">
-        <button class="ob-add-btn" id="editOutputAdd">+ Add</button>
-      </div>
+      <input type="hidden" id="editOutputHeading">
+      <div class="editor-section-title" id="editOutputTitle">Output</div>
       <div class="ob-list" id="editOutputList"></div>
     </div>
     <div class="feedback-error" id="habitsEditorError"></div>
@@ -1555,6 +1700,36 @@
       <button class="ob-skip" id="habitsEditorCancel">Cancel</button>
       <button class="ob-btn" id="habitsEditorSave" style="margin-top:0; padding: 10px 20px;">Save</button>
     </div>
+  </div>
+</div>
+
+<div class="habit-sheet-backdrop hidden" id="habitSheet">
+  <div class="habit-sheet" role="dialog" aria-labelledby="habitSheetTitle">
+    <div class="habit-sheet-grip"></div>
+    <div class="habit-sheet-top">
+      <button class="habit-sheet-cancel" id="habitSheetCancel">Cancel</button>
+      <h2 id="habitSheetTitle">New habit</h2>
+      <button class="habit-sheet-save" id="habitSheetSave">Add</button>
+    </div>
+    <div class="habit-sheet-field">
+      <label class="habit-sheet-label" for="habitSheetName">What will you do every day?</label>
+      <input class="habit-sheet-input" id="habitSheetName" type="text" maxlength="40" placeholder="e.g. 15 min Spanish" autocomplete="off">
+      <input class="habit-sheet-input small" id="habitSheetNote" type="text" maxlength="40" placeholder="Note (optional)" autocomplete="off">
+    </div>
+    <div class="habit-sheet-field">
+      <span class="habit-sheet-label">What is it for?</span>
+      <div class="habit-sheet-goals" id="habitSheetGoals"></div>
+    </div>
+    <div class="habit-sheet-field">
+      <span class="habit-sheet-label">What kind of habit is it?</span>
+      <div class="habit-type-grid">
+        <button class="habit-type-card" data-type="routines"><span class="habit-type-title">Routine</span><span class="habit-type-sub">Keeps you steady</span></button>
+        <button class="habit-type-card" data-type="content"><span class="habit-type-title">Output</span><span class="habit-type-sub">You make or ship something</span></button>
+      </div>
+      <span class="habit-sheet-note" id="habitSheetXpNote"></span>
+    </div>
+    <div class="habit-sheet-error" id="habitSheetError"></div>
+    <button class="habit-sheet-delete hidden" id="habitSheetDelete">Delete habit</button>
   </div>
 </div>
 
@@ -1798,7 +1973,8 @@ function renderList(listEl, items, onRemove, onReorder, editConfig) {
         <button class="ob-list-remove" data-i="${i}">✕</button>
       `;
       el.querySelector('.ob-list-remove').addEventListener('click', () => onRemove(i));
-      if (editConfig) el.querySelector('.ob-list-edit').addEventListener('click', renderEdit);
+      if (editConfig) el.querySelector('.ob-list-edit').addEventListener('click', () => editConfig.open ? editConfig.open(i) : renderEdit());
+      if (editConfig && editConfig.open) el.querySelector('.ob-list-item-body').addEventListener('click', () => editConfig.open(i));
       if (onReorder) attachDragHandle(el.querySelector('.ob-drag-handle'), el, listEl, onReorder);
     }
 
@@ -1887,6 +2063,116 @@ function getEditableSetup() {
   };
 }
 
+
+/* ================================================================
+   HABIT SHEET (v2) - "New habit" / "Edit habit". Asks what the habit
+   is for (a goal, or just an area) and whether it is a Routine or
+   Output. Works on a setup object passed in (staged editor state or
+   a fresh getEditableSetup()); the caller decides when to persist.
+   ================================================================ */
+const HABIT_TYPE_XP = { routines: 10, content: 15 };
+
+function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDelete }) {
+  const sheet   = document.getElementById('habitSheet');
+  const nameEl  = document.getElementById('habitSheetName');
+  const noteEl  = document.getElementById('habitSheetNote');
+  const goalsEl = document.getElementById('habitSheetGoals');
+  const errEl   = document.getElementById('habitSheetError');
+  const xpNote  = document.getElementById('habitSheetXpNote');
+  const delBtn  = document.getElementById('habitSheetDelete');
+  const saveBtn = document.getElementById('habitSheetSave');
+  const typeBtns = [...sheet.querySelectorAll('.habit-type-card')];
+
+  const missionState = JSON.parse(localStorage.getItem(KEYS.missions) || '{}');
+  const columns = setup.columns || [];
+  const colLabel = (key) => (columns.find(c => c.key === key) || {}).label || '';
+  const currentGoalId = habit ? habit.goalId : presetGoalId;
+
+  // Options: open goals (plus the habit's current goal even if done),
+  // then "no specific goal" per area, or a plain "none" without areas.
+  const options = [];
+  columns.forEach(col => {
+    setup.missions
+      .filter(m => m.column === col.key && (!(missionState[m.id] || {}).done || m.id === currentGoalId))
+      .forEach(m => options.push({ value: 'goal:' + m.id, label: m.label, sub: 'Goal · ' + col.label }));
+  });
+  columns.forEach(col => options.push({ value: 'area:' + col.key, label: 'No specific goal', sub: 'Just count it towards ' + col.label }));
+  if (!columns.length) options.push({ value: 'none', label: 'No specific goal', sub: 'Just a habit' });
+
+  let choice;
+  if (currentGoalId && options.some(o => o.value === 'goal:' + currentGoalId)) choice = 'goal:' + currentGoalId;
+  else if (habit && habit.area && options.some(o => o.value === 'area:' + habit.area)) choice = 'area:' + habit.area;
+  else choice = habit ? (columns.length ? 'area:' + columns[0].key : 'none') : (columns.length ? 'area:' + columns[0].key : 'none');
+  let type = habit ? habit.section : 'routines';
+  let deleteArmed = false;
+
+  function renderGoals() {
+    goalsEl.innerHTML = options.map(o => `
+      <button class="habit-goal-option${o.value === choice ? ' selected' : ''}" data-value="${escAttr(o.value)}">
+        <span class="habit-goal-option-text"><span class="habit-goal-option-label">${escHtml(o.label)}</span><span class="habit-goal-option-sub">${escHtml(o.sub)}</span></span>
+        <span class="habit-goal-radio"></span>
+      </button>`).join('');
+  }
+  function renderType() {
+    typeBtns.forEach(b => b.classList.toggle('selected', b.dataset.type === type));
+    xpNote.textContent = type === 'content' ? 'Output earns 15 XP a day.' : 'Routines earn 10 XP a day.';
+  }
+
+  document.getElementById('habitSheetTitle').textContent = habit ? 'Edit habit' : 'New habit';
+  saveBtn.textContent = habit ? 'Save' : 'Add';
+  nameEl.value = habit ? habit.label : '';
+  noteEl.value = habit ? (habit.sub || '') : '';
+  errEl.textContent = '';
+  delBtn.classList.toggle('hidden', !habit || !onDelete);
+  delBtn.textContent = 'Delete habit';
+  renderGoals();
+  renderType();
+
+  goalsEl.onclick = (e) => {
+    const btn = e.target.closest('.habit-goal-option');
+    if (!btn) return;
+    choice = btn.dataset.value;
+    renderGoals();
+  };
+  typeBtns.forEach(b => { b.onclick = () => { type = b.dataset.type; renderType(); }; });
+
+  function close() {
+    sheet.classList.add('hidden');
+    goalsEl.onclick = null;
+  }
+  document.getElementById('habitSheetCancel').onclick = close;
+  sheet.onclick = (e) => { if (e.target === sheet) close(); };
+
+  delBtn.onclick = () => {
+    if (!deleteArmed) { deleteArmed = true; delBtn.textContent = 'Tap again to delete'; return; }
+    close();
+    onDelete();
+  };
+
+  saveBtn.onclick = () => {
+    const label = nameEl.value.trim();
+    if (!label) { errEl.textContent = 'Give the habit a name.'; nameEl.focus(); return; }
+    const out = habit ? { ...habit } : { id: slugify(label, setup.habits.map(h => h.id)), xp: HABIT_TYPE_XP[type] };
+    if (habit && habit.section !== type && habit.xp === HABIT_TYPE_XP[habit.section]) out.xp = HABIT_TYPE_XP[type];
+    out.label = label;
+    out.sub = noteEl.value.trim();
+    out.section = type;
+    delete out.goalId;
+    delete out.area;
+    if (choice.startsWith('goal:')) {
+      const goal = setup.missions.find(m => m.id === choice.slice(5));
+      out.goalId = goal.id;
+      if (goal.column) out.area = goal.column;
+    } else if (choice.startsWith('area:')) {
+      out.area = choice.slice(5);
+    }
+    close();
+    onSave(out);
+  };
+
+  sheet.classList.remove('hidden');
+  if (!habit) setTimeout(() => nameEl.focus(), 250);
+}
 
 /* ================================================================
    XP LOGIC - exponential level scaling
@@ -4088,21 +4374,41 @@ function init() {
 
   function refreshPremiumBtn() {
     const label = document.getElementById('premiumBtnLabel');
-    label.textContent = isPremiumUser() ? '⭐ WinLife Pro — Manage' : '✨ Upgrade to WinLife Pro';
+    label.textContent = isPremiumUser() ? 'Manage' : 'Try free';
   }
 
   // Offline players have no account: offer "Sign in" instead of
   // "Sign out" and hide "Delete Account".
   function refreshAccountBtns() {
-    document.getElementById('signOutBtn').textContent = _isSignedIn ? '→ Sign out' : '→ Sign in to sync';
+    document.getElementById('signOutBtn').textContent = _isSignedIn ? 'Sign out' : 'Sign in to sync';
     document.getElementById('deleteAccountBtn').style.display = _isSignedIn ? '' : 'none';
   }
 
-  function openSettings()  { settingsDrawer.classList.add('open'); settingsBackdrop.classList.add('open'); refreshPremiumBtn(); refreshAccountBtns(); }
+  // Profile card + "Your system" summaries, refreshed on every open.
+  function refreshSettingsSummary() {
+    const setup = getEditableSetup();
+    const name = (setup.name || '').trim();
+    document.getElementById('settingsName').textContent = name || 'You';
+    document.getElementById('settingsAvatar').textContent = name ? name.charAt(0).toUpperCase() : '?';
+    document.getElementById('settingsSyncStatus').textContent = _isSignedIn
+      ? (isPremiumUser() ? 'Synced · WinLife Pro' : 'Synced to your account')
+      : 'On this device only';
+    const unlinked = setup.habits.filter(h => !goalLogic.habitGoal(h, setup.missions)).length;
+    const n = setup.habits.length;
+    document.getElementById('settingsHabitsSub').textContent =
+      `${n} habit${n === 1 ? '' : 's'}` + (n && unlinked ? ` · ${unlinked} linked to no goal` : '');
+    document.getElementById('settingsGoalsSub').textContent = setup.columns.map(c => c.label).filter(Boolean).join(' · ');
+  }
+
+  function openSettings()  { settingsDrawer.classList.add('open'); refreshPremiumBtn(); refreshAccountBtns(); refreshSettingsSummary(); }
   function closeSettings() { settingsDrawer.classList.remove('open'); settingsBackdrop.classList.remove('open'); }
 
   settingsBtn.addEventListener('click', () => settingsDrawer.classList.contains('open') ? closeSettings() : openSettings());
   settingsBackdrop.addEventListener('click', closeSettings);
+  document.getElementById('settingsBackBtn').addEventListener('click', closeSettings);
+  // Settings is a full page now: sub-screens open on top of it and you
+  // land back in Settings when they close.
+  window.refreshSettingsSummary = refreshSettingsSummary;
 
   document.getElementById('signOutBtn').addEventListener('click', async () => {
     if (_isSignedIn && sb) await sb.auth.signOut();
@@ -4283,7 +4589,7 @@ function init() {
   function updatePaywallCta() {
     const trial = paywallTrialInfo[paywallSelectedProduct];
     const note  = document.getElementById('paywallTrialNote');
-    paywallSubscribeBtn.textContent = trial ? `Start free ${trial.label} ->` : 'Continue ->';
+    paywallSubscribeBtn.textContent = trial ? `Start free ${trial.label}` : 'Continue';
     note.textContent = trial
       ? `Free for ${trial.length}, then ${trial.priceString} / ${trial.unit}. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends and you won't be charged.`
       : '';
@@ -4314,7 +4620,6 @@ function init() {
   paywallCloseBtn.addEventListener('click', closePaywall);
 
   document.getElementById('premiumBtn').addEventListener('click', () => {
-    closeSettings();
     if (isPremiumUser()) { manageSubscription(); return; }
     openPaywall();
   });
@@ -4416,12 +4721,6 @@ function init() {
   const habitsEditorError = document.getElementById('habitsEditorError');
   const editRoutineList   = document.getElementById('editRoutineList');
   const editOutputList    = document.getElementById('editOutputList');
-  const editRoutineLabel  = document.getElementById('editRoutineLabel');
-  const editRoutineSub    = document.getElementById('editRoutineSub');
-  const editOutputLabel   = document.getElementById('editOutputLabel');
-  const editOutputSub     = document.getElementById('editOutputSub');
-  const editRoutineAdd    = document.getElementById('editRoutineAdd');
-  const editOutputAdd     = document.getElementById('editOutputAdd');
   const editRoutinesHeading = document.getElementById('editRoutinesHeading');
   const editOutputHeading   = document.getElementById('editOutputHeading');
 
@@ -4436,32 +4735,36 @@ function init() {
     rerender();
   }
 
-  function editHabitInPlace(id, values) {
-    const habit = editHabitsState.habits.find(h => h.id === id);
-    Object.assign(habit, values);
+  // List row for a staged habit: name plus the goal or area it feeds.
+  function editorRow(h) {
+    const goal = goalLogic.habitGoal(h, editHabitsState.missions);
+    const area = goalLogic.habitArea(h, editHabitsState.missions);
+    const col = area && editHabitsState.columns.find(c => c.key === area);
+    const sub = goal ? `&rarr; ${escHtml(goal.label)}` : (col ? escHtml(col.label) : 'No goal yet');
+    return { id: h.id, label: escHtml(h.label), sub };
   }
 
   function renderEditRoutines() {
     const routines = editHabitsState.habits.filter(h => h.section === 'routines');
-    renderList(editRoutineList, routines, (i) => {
+    document.getElementById('editRoutinesTitle').style.display = routines.length ? '' : 'none';
+    renderList(editRoutineList, routines.map(h => editorRow(h)), (i) => {
       const id = routines[i].id;
       editHabitsState.habits = editHabitsState.habits.filter(h => h.id !== id);
       renderEditRoutines();
     }, () => reorderHabitsSection(editRoutineList, 'routines', renderEditRoutines), {
-      fields: ['label', 'sub', 'xp'],
-      onSave: (i, values) => { editHabitInPlace(routines[i].id, values); renderEditRoutines(); },
+      open: (i) => openStagedHabit(routines[i].id),
     });
   }
 
   function renderEditOutput() {
     const output = editHabitsState.habits.filter(h => h.section === 'content');
-    renderList(editOutputList, output, (i) => {
+    document.getElementById('editOutputTitle').style.display = output.length ? '' : 'none';
+    renderList(editOutputList, output.map(h => editorRow(h)), (i) => {
       const id = output[i].id;
       editHabitsState.habits = editHabitsState.habits.filter(h => h.id !== id);
       renderEditOutput();
     }, () => reorderHabitsSection(editOutputList, 'content', renderEditOutput), {
-      fields: ['label', 'sub', 'xp'],
-      onSave: (i, values) => { editHabitInPlace(output[i].id, values); renderEditOutput(); },
+      open: (i) => openStagedHabit(output[i].id),
     });
   }
 
@@ -4470,6 +4773,8 @@ function init() {
     habitsEditorError.textContent = '';
     editRoutinesHeading.value = editHabitsState.sectionLabels.routines;
     editOutputHeading.value   = editHabitsState.sectionLabels.content;
+    document.getElementById('editRoutinesTitle').textContent = editHabitsState.sectionLabels.routines || 'Routines';
+    document.getElementById('editOutputTitle').textContent   = editHabitsState.sectionLabels.content  || 'Output';
     renderEditRoutines();
     renderEditOutput();
     habitsEditorModal.classList.remove('hidden');
@@ -4493,42 +4798,60 @@ function init() {
   }
 
   document.getElementById('goalsAddBtn').addEventListener('click', () => document.getElementById('editGoalsBtn').click());
-  document.getElementById('editHabitsBtn').addEventListener('click', () => { closeSettings(); openHabitsEditor(); });
+  document.getElementById('editHabitsBtn').addEventListener('click', () => { openHabitsEditor(); });
   document.getElementById('habitsEditorCancel').addEventListener('click', closeHabitsEditor);
 
-  editRoutineAdd.addEventListener('click', () => {
-    const label = editRoutineLabel.value.trim();
-    if (!label) { editRoutineLabel.focus(); return; }
+  document.getElementById('editNewHabitBtn').addEventListener('click', () => {
     if (!isPremiumUser() && editHabitsState.habits.length >= FREE_HABIT_LIMIT) {
       showHabitLimitUpgrade();
       return;
     }
     habitsEditorError.textContent = '';
-    const sub = editRoutineSub.value.trim();
-    const ids = editHabitsState.habits.map(h => h.id);
-    editHabitsState.habits.push({ id: slugify(label, ids), label, sub, section: 'routines', xp: 10 });
-    editRoutineLabel.value = ''; editRoutineSub.value = '';
-    editRoutineLabel.focus();
-    renderEditRoutines();
+    openHabitSheet({
+      setup: editHabitsState,
+      onSave: (h) => { editHabitsState.habits.push(h); renderEditRoutines(); renderEditOutput(); },
+    });
   });
-  editRoutineLabel.addEventListener('keydown', (e) => { if (e.key === 'Enter') editRoutineAdd.click(); });
 
-  editOutputAdd.addEventListener('click', () => {
-    const label = editOutputLabel.value.trim();
-    if (!label) { editOutputLabel.focus(); return; }
-    if (!isPremiumUser() && editHabitsState.habits.length >= FREE_HABIT_LIMIT) {
-      showHabitLimitUpgrade();
+  // Opens the sheet for one habit of the staged edit state.
+  function openStagedHabit(id) {
+    const habit = editHabitsState.habits.find(h => h.id === id);
+    if (!habit) return;
+    openHabitSheet({
+      setup: editHabitsState,
+      habit,
+      onSave: (h) => {
+        editHabitsState.habits = editHabitsState.habits.map(x => x.id === id ? h : x);
+        renderEditRoutines(); renderEditOutput();
+      },
+      onDelete: () => {
+        editHabitsState.habits = editHabitsState.habits.filter(x => x.id !== id);
+        renderEditRoutines(); renderEditOutput();
+      },
+    });
+  }
+
+  // "Add a habit" on a goal with nothing feeding it (Goals page): the
+  // sheet opens with that goal picked and saves straight to setup.
+  window.openHabitsEditorForGoal = (goalId) => {
+    const setup = getEditableSetup();
+    if (!isPremiumUser() && setup.habits.length >= FREE_HABIT_LIMIT) {
+      showBonusToast(`Free plan keeps ${FREE_HABIT_LIMIT} habits`);
+      openPaywall();
       return;
     }
-    habitsEditorError.textContent = '';
-    const sub = editOutputSub.value.trim();
-    const ids = editHabitsState.habits.map(h => h.id);
-    editHabitsState.habits.push({ id: slugify(label, ids), label, sub, section: 'content', xp: 15 });
-    editOutputLabel.value = ''; editOutputSub.value = '';
-    editOutputLabel.focus();
-    renderEditOutput();
-  });
-  editOutputLabel.addEventListener('keydown', (e) => { if (e.key === 'Enter') editOutputAdd.click(); });
+    openHabitSheet({
+      setup,
+      presetGoalId: goalId,
+      onSave: (h) => {
+        setup.habits.push(h);
+        localStorage.setItem(KEYS.setup, JSON.stringify(setup));
+        sync.push();
+        renderAll(player, habits, log, missions, onMissionUpdate);
+      },
+    });
+  };
+
 
   document.getElementById('habitsEditorSave').addEventListener('click', () => {
     if (editHabitsState.habits.length === 0) {
@@ -4543,6 +4866,7 @@ function init() {
     sync.push();
     closeHabitsEditor();
     renderAll(player, habits, log, missions, onMissionUpdate);
+    refreshSettingsSummary();
   });
 
   // -- Edit Goals ---------------------------------------------------
@@ -4641,7 +4965,7 @@ function init() {
     editGoalsState = null;
   }
 
-  document.getElementById('editGoalsBtn').addEventListener('click', () => { closeSettings(); openGoalsEditor(); });
+  document.getElementById('editGoalsBtn').addEventListener('click', () => { openGoalsEditor(); });
   document.getElementById('goalsEditorCancel').addEventListener('click', closeGoalsEditor);
 
   document.getElementById('goalsEditorSave').addEventListener('click', () => {
