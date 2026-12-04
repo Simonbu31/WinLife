@@ -280,57 +280,45 @@
     position: fixed;
     inset: 0;
     z-index: 999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.88);
-    backdrop-filter: blur(8px);
+    background: radial-gradient(70% 45% at 50% 30%, rgba(217,178,106,0.16) 0%, rgba(0,0,0,0) 70%), var(--bg-base);
+    color: var(--text-primary);
+    overflow-y: auto;
     pointer-events: none;
     opacity: 0;
     transition: opacity 350ms ease;
   }
-
   .levelup-overlay.show { opacity: 1; pointer-events: all; }
-
   .levelup-box {
-    text-align: center;
-    padding: 48px 56px;
-    border: 1px solid var(--amber-dim);
-    border-radius: var(--radius-lg);
-    background: var(--bg-panel);
-    animation: scaleIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 440px;
+    min-height: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: calc(72px + env(safe-area-inset-top)) 28px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
   }
-
+  .levelup-overlay.show .levelup-hero { animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
   @keyframes scaleIn {
     0%   { transform: scale(0.88); opacity: 0; }
     100% { transform: scale(1); opacity: 1; }
   }
-
-  .levelup-label {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--amber);
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-  }
-
-  .levelup-number {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 80px;
-    color: var(--text-primary);
-    line-height: 1;
-    margin-bottom: 8px;
-  }
-
-  .levelup-text {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-dim);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-  }
+  .levelup-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .levelup-label { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--amber); }
+  .levelup-number { font-size: 120px; font-weight: 200; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .levelup-text { font-size: 17px; color: #C7C7CC; max-width: 280px; line-height: 1.4; }
+  .levelup-moved { margin-top: 40px; display: flex; flex-direction: column; gap: 14px; }
+  .levelup-moved:empty { display: none; }
+  .levelup-moved-title { font-size: 13px; color: var(--text-secondary); }
+  .levelup-moved-grid { display: grid; grid-template-columns: 1fr auto; row-gap: 14px; column-gap: 16px; font-size: 15px; align-items: baseline; }
+  .levelup-moved-grid span:nth-child(2n) { color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+  .levelup-next { margin-top: 26px; padding: 14px 16px; border-radius: 14px; background: var(--bg-card); display: flex; flex-direction: column; gap: 8px; }
+  .levelup-next-row { display: flex; justify-content: space-between; font-size: 13px; }
+  .levelup-next-row span:first-child { color: var(--text-secondary); }
+  .levelup-next-track { height: 3px; border-radius: 2px; background: var(--border-mid); }
+  .levelup-next-fill { height: 3px; border-radius: 2px; background: var(--amber); }
+  .levelup-actions { margin-top: auto; padding-top: 28px; display: flex; flex-direction: column; gap: 10px; }
+  .levelup-go { min-height: 54px; border: 0; border-radius: 14px; background: var(--amber); color: #000; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .levelup-share { min-height: 44px; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 15px; cursor: pointer; }
 
   /* ============================================================
      BOTTOM STATS BAR
@@ -978,6 +966,27 @@
      PAYWALL - reuses the .onboarding-overlay/.ob-* shell for visual
      consistency, adds its own plan-card selector on top.
      ============================================================ */
+  /* v2 look for onboarding, sign-in and small dialogs: sentence-case
+     buttons, 50px inputs, iOS-like sizes. */
+  .ob-inner { padding: calc(40px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom)); gap: 14px; }
+  .ob-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--amber); }
+  .ob-title { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; margin: 0; }
+  .ob-sub { font-size: 15px; line-height: 1.45; margin: 0 0 4px; }
+  .ob-input { min-height: 50px; border-radius: 12px; background: var(--bg-card-hover); font-size: 16px; box-sizing: border-box; }
+  .ob-input-sm { min-height: 44px; font-size: 15px; }
+  .ob-btn { min-height: 54px; border-radius: 14px; color: #000; font-size: 17px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .ob-skip { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--text-secondary); min-height: 40px; }
+  .ob-add-btn { min-height: 40px; border-radius: 10px; font-size: 14px; letter-spacing: 0; color: var(--amber); }
+  .ob-domain-chip { min-height: 40px; padding: 8px 16px; font-size: 15px; letter-spacing: 0; color: var(--text-primary); background: var(--bg-card); }
+  .ob-domain-chip.selected { color: #000; background: var(--amber); }
+  .ob-mission-col-header { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+  .ob-list-item { min-height: 48px; border-radius: 12px; padding: 8px 12px; }
+  .ob-list-item-text { font-size: 15px; }
+  .ob-list-item-sub { font-size: 12px; }
+  .feedback-title { font-size: 20px; font-weight: 600; }
+  .feedback-box { border-radius: 18px; background: var(--bg-card); }
+  .feedback-actions .ob-btn { min-height: 44px; font-size: 15px; }
+
   .paywall-plans {
     display: flex;
     flex-direction: column;
@@ -1407,11 +1416,11 @@
   <div class="ob-screen active" id="obName">
     <div class="ob-inner">
       <div class="ob-eyebrow">WinLife</div>
-      <h1 class="ob-title">Welcome, Hero.</h1>
-      <p class="ob-sub">Type your name to start winning today. WinLife turns your daily habits and yearly goals into an RPG. Next, we'll figure out what you're working toward.</p>
+      <h1 class="ob-title">Let's set you up.</h1>
+      <p class="ob-sub">WinLife connects your daily habits to the goals they serve. Takes two minutes. What should we call you?</p>
       <input class="ob-input" id="obNameInput" type="text" placeholder="Your name" maxlength="24" autocomplete="off">
       <input class="ob-input ob-input-sm" id="obReferralInput" type="text" placeholder="Referral code (optional)" maxlength="24" autocomplete="off" style="margin-top:8px">
-      <button class="ob-btn" id="obNameNext">Begin →</button>
+      <button class="ob-btn" id="obNameNext">Continue</button>
       <label class="ob-skip" for="obOnboardImport">Already have data? Import backup</label>
       <input type="file" id="obOnboardImport" style="display:none">
     </div>
@@ -1421,8 +1430,8 @@
   <div class="ob-screen" id="obDomainsScreen">
     <div class="ob-inner">
       <div class="ob-eyebrow">Step 2 of 5</div>
-      <h2 class="ob-title">Domains of Mastery</h2>
-      <p class="ob-sub">A domain is a big area of your life you want to level up - like Mind, Body, or Business. Pick up to 4. You'll add specific goals for each next.</p>
+      <h2 class="ob-title">Your areas</h2>
+      <p class="ob-sub">The big parts of life you want to grow, like Mind, Body or Business. Pick up to 4. Goals for each come next.</p>
       <div class="ob-domains" id="obDomains">
         <button class="ob-domain-chip" data-domain="Mind">Mind</button>
         <button class="ob-domain-chip" data-domain="Body">Body</button>
@@ -1430,7 +1439,7 @@
         <button class="ob-domain-chip" data-domain="Relationships">Relationships</button>
         <button class="ob-domain-chip ob-domain-custom" id="obDomainCustomBtn">+ Custom</button>
       </div>
-      <input class="ob-input ob-input-sm" id="obCustomDomainInput" placeholder="Domain name" maxlength="24" style="display:none; margin-top:12px">
+      <input class="ob-input ob-input-sm" id="obCustomDomainInput" placeholder="Area name" maxlength="24" style="display:none; margin-top:12px">
       <button class="ob-btn" id="obDomainsNext">Next →</button>
       <button class="ob-skip" id="obDomainsSkip">Skip for now</button>
     </div>
@@ -1440,8 +1449,8 @@
   <div class="ob-screen" id="obGoalsScreen">
     <div class="ob-inner">
       <div class="ob-eyebrow">Step 3 of 5</div>
-      <h2 class="ob-title">Set Your Goals</h2>
-      <p class="ob-sub">For each domain you picked, add one or more goals to hit this year. These become permanent milestones on your Missions page - completing one is worth 500 XP.</p>
+      <h2 class="ob-title">Your goals</h2>
+      <p class="ob-sub">What do you want to reach this year in each area? Your habits will feed these. Finishing one is worth 500 XP.</p>
       <div id="obMissionColumns"></div>
       <button class="ob-btn" id="obGoalsNext">Next →</button>
       <button class="ob-skip" id="obGoalsSkip">Skip for now</button>
@@ -1452,17 +1461,17 @@
   <div class="ob-screen" id="obOutput">
     <div class="ob-inner">
       <div class="ob-eyebrow">Step 4 of 5</div>
-      <h2 class="ob-title">Content &amp; Output</h2>
+      <h2 class="ob-title">Do you make things?</h2>
       <div id="obOutputGate">
         <p class="ob-sub">Do you regularly ship or post things - content, code, music, writing? These become trackable daily output habits.</p>
-        <button class="ob-btn" id="obOutputYesBtn">Yes, add output habits →</button>
+        <button class="ob-btn" id="obOutputYesBtn">Yes, add output habits</button>
         <button class="ob-skip" id="obOutputNoBtn">No, skip this</button>
       </div>
       <div id="obOutputItems" style="display:none">
-        <p class="ob-sub">What do you create and ship? These are your output habits.</p>
+        <p class="ob-sub">What do you create or ship? Output habits earn 15 XP a day.</p>
         <div class="ob-add-row">
           <input class="ob-input ob-input-sm" id="obOutputLabel" type="text" placeholder="Output habit" maxlength="40">
-          <input class="ob-input ob-input-sm" id="obOutputSub"   type="text" placeholder="Sub-label (optional)" maxlength="40">
+          <input class="ob-input ob-input-sm" id="obOutputSub"   type="text" placeholder="Note (optional)" maxlength="40">
           <button class="ob-add-btn" id="obOutputAdd">+ Add</button>
         </div>
         <p class="feedback-error" id="obOutputError"></p>
@@ -1477,16 +1486,16 @@
   <div class="ob-screen" id="obRoutines">
     <div class="ob-inner">
       <div class="ob-eyebrow">Step 5 of 5</div>
-      <h2 class="ob-title">Daily Routines</h2>
-      <p class="ob-sub">What habits will you show up for every day? Add them one by one. Routines are worth 10 XP each and reset daily - output habits (like you just set up) are worth 15 XP.</p>
+      <h2 class="ob-title">Daily routines</h2>
+      <p class="ob-sub">What will you show up for every day? Add them one by one. Routines earn 10 XP a day. You can link each one to a goal later in Settings.</p>
       <div class="ob-add-row">
         <input class="ob-input ob-input-sm" id="obRoutineLabel" type="text" placeholder="Habit name" maxlength="40">
-        <input class="ob-input ob-input-sm" id="obRoutineSub"   type="text" placeholder="Sub-label (optional)" maxlength="40">
+        <input class="ob-input ob-input-sm" id="obRoutineSub"   type="text" placeholder="Note (optional)" maxlength="40">
         <button class="ob-add-btn" id="obRoutineAdd">+ Add</button>
       </div>
       <p class="feedback-error" id="obRoutineError"></p>
       <div class="ob-list" id="obRoutineList"></div>
-      <button class="ob-btn" id="obRoutinesNext">Enter the arena →</button>
+      <button class="ob-btn" id="obRoutinesNext">Start my first day</button>
       <button class="ob-skip" id="obRoutinesSkip">Skip for now</button>
     </div>
   </div>
@@ -1745,11 +1754,22 @@
   </div>
 </div>
 
-<div class="levelup-overlay" id="levelupOverlay">
+<div class="levelup-overlay" id="levelupOverlay" role="dialog" aria-label="Level up">
   <div class="levelup-box">
-    <div class="levelup-label">Level Up</div>
-    <div class="levelup-number" id="levelupNumber">2</div>
-    <div class="levelup-text">Rank Increased</div>
+    <div class="levelup-hero">
+      <span class="levelup-label">LEVEL UP</span>
+      <span class="levelup-number" id="levelupNumber">2</span>
+      <span class="levelup-text" id="levelupText"></span>
+    </div>
+    <div class="levelup-moved" id="levelupMoved"></div>
+    <div class="levelup-next">
+      <div class="levelup-next-row"><span id="levelupNextLabel">Next level</span><span id="levelupNextXp"></span></div>
+      <div class="levelup-next-track"><div class="levelup-next-fill" id="levelupNextFill"></div></div>
+    </div>
+    <div class="levelup-actions">
+      <button class="levelup-go" id="levelupGoBtn">Keep going</button>
+      <button class="levelup-share" id="levelupShareBtn">Share</button>
+    </div>
   </div>
 </div>
 
@@ -3073,11 +3093,58 @@ function showBonusToast(msg) {
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2400);
 }
 
+// Device-only marker (not in KEYS, not synced): the day of the last
+// level-up, so the next one can say what moved you since then.
+const LEVELUP_SINCE_KEY = 'lifeRPG_levelup_since';
+
+// Level-up screen (D10): what got you here and what's next.
 function showLevelUp(level) {
   const o = document.getElementById('levelupOverlay');
+  const log = JSON.parse(localStorage.getItem(KEYS.log) || '{}');
+  const player = JSON.parse(localStorage.getItem(KEYS.player) || 'null') || { level, currentXP: 0 };
+  const defs = getDefinitions();
+  const todayKey = habitLogic.todayKey();
+  const since = localStorage.getItem(LEVELUP_SINCE_KEY);
+
+  const shownDays = Object.keys(log).filter(k => Object.values(log[k] || {}).some(v => v === true)).length;
   document.getElementById('levelupNumber').textContent = level;
+  document.getElementById('levelupText').textContent = shownDays > 1
+    ? `${shownDays} days of showing up got you here.`
+    : 'Showing up got you here.';
+
+  // Habit completions since the last level-up (or the last 30 days).
+  const keys = Object.keys(log).filter(k => since ? k > since : k >= statsLogic.dateKeysForRange(30)[0].key).filter(k => k <= todayKey);
+  const counts = {};
+  defs.habits.forEach(h => { counts[h.id] = goalLogic.completionCount(log, h.id, keys); });
+  const rows = [];
+  defs.missions.forEach(m => {
+    const feeders = goalLogic.habitsForGoal(m.id, defs.habits).filter(h => counts[h.id] > 0)
+      .sort((a, b) => counts[b.id] - counts[a.id]);
+    if (feeders.length) rows.push({ label: m.label, detail: `${feeders[0].label} \u00d7${counts[feeders[0].id]}`, n: feeders.reduce((t, h) => t + counts[h.id], 0) });
+  });
+  if (!rows.length) {
+    defs.habits.filter(h => counts[h.id] > 0).forEach(h => rows.push({ label: h.label, detail: `\u00d7${counts[h.id]}`, n: counts[h.id] }));
+  }
+  rows.sort((a, b) => b.n - a.n);
+  const moved = document.getElementById('levelupMoved');
+  moved.innerHTML = rows.length ? `
+    <span class="levelup-moved-title">${since ? `What moved you forward since level ${level - 1}` : 'What moved you forward lately'}</span>
+    <div class="levelup-moved-grid">${rows.slice(0, 3).map(r => `<span>${escHtml(r.label)}</span><span>${escHtml(r.detail)}</span>`).join('')}</div>` : '';
+
+  const need = xpLogic.xpForLevel(player.level);
+  document.getElementById('levelupNextLabel').textContent = `Next: level ${player.level + 1}`;
+  document.getElementById('levelupNextXp').textContent = `${Math.max(0, need - player.currentXP).toLocaleString('en-US')} XP`;
+  document.getElementById('levelupNextFill').style.width = `${Math.max(2, xpLogic.barPercent(player))}%`;
+
+  localStorage.setItem(LEVELUP_SINCE_KEY, todayKey);
+
+  const shareBtn = document.getElementById('levelupShareBtn');
+  shareBtn.style.display = navigator.share ? '' : 'none';
+  shareBtn.onclick = () => {
+    navigator.share({ text: `I just reached level ${level} on WinLife.`, url: 'https://simonbu31.github.io/WinLife/' }).catch(() => {});
+  };
+  document.getElementById('levelupGoBtn').onclick = () => o.classList.remove('show');
   o.classList.add('show');
-  setTimeout(() => o.classList.remove('show'), 2400);
 }
 
 /* ================================================================
