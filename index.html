@@ -2653,6 +2653,173 @@ const statsLogic = {
   },
 };
 
+/* INSIGHTS-BEGIN (pure functions, unit-tested by tests/insights.test.js) */
+/* ================================================================
+   GOALS + AREAS (v2 data model)
+   A habit may carry two optional fields in lifeRPG_setup.habits:
+     goalId - id of the mission it moves forward (one goal at most)
+     area   - column key (Mind/Body/...) for habits without a goal
+   The area of a linked habit always comes from its goal's column, so
+   moving a goal to another area moves its habits too. Old saves have
+   neither field and simply read as "unlinked, no area" - no migration.
+   A goalId pointing at a deleted goal is ignored, not cleaned up.
+   ================================================================ */
+const goalLogic = {
+  habitGoal(habit, missionDefs) {
+    if (!habit || !habit.goalId) return null;
+    return (missionDefs || []).find(m => m.id === habit.goalId) || null;
+  },
+
+  habitArea(habit, missionDefs) {
+    const goal = this.habitGoal(habit, missionDefs);
+    if (goal && goal.column) return goal.column;
+    return (habit && habit.area) || null;
+  },
+
+  habitsForGoal(goalId, habitDefs) {
+    return (habitDefs || []).filter(h => h.goalId === goalId);
+  },
+
+  // Times the habit was done within the given date keys.
+  completionCount(log, habitId, dateKeys) {
+    return dateKeys.reduce((n, k) => n + (log[k] && log[k][habitId] === true ? 1 : 0), 0);
+  },
+
+  // Share of counted days the habit was done. Skipped days are left out
+  // (a skip pauses, it does not count as a miss). Days before the first
+  // tracked day of anything are left out too. null = not enough data.
+  consistency(log, habitId, dateKeys) {
+    const keys = insightLogic.trackedKeys(log, dateKeys);
+    let done = 0, counted = 0;
+    keys.forEach(k => {
+      const v = log[k] && log[k][habitId];
+      if (v && v.skipped) return;
+      counted++;
+      if (v === true) done++;
+    });
+    return counted ? done / counted : null;
+  },
+};
+
+/* ================================================================
+   INSIGHTS (Trends v2)
+   All take dateKeys = oldest-to-newest 'YYYY-MM-DD' strings, e.g.
+   statsLogic.dateKeysForRange(90).map(d => d.key), so tests can pass
+   fixed dates. Each returns null when the data is too thin to say
+   anything honest - the UI hides the card instead of guessing.
+   ================================================================ */
+const INSIGHT_MIN_DAYS_EACH_SIDE = 7;   // lift: days with AND without the habit
+const INSIGHT_MIN_LIFT           = 0.1; // lift: at least 10 points difference
+const INSIGHT_MIN_MISSES         = 4;   // slipping: ignore habits missed less often
+
+const insightLogic = {
+  // Drops leading days before the first day anything was logged.
+  trackedKeys(log, dateKeys) {
+    const first = dateKeys.findIndex(k => log[k] && Object.keys(log[k]).length > 0);
+    return first === -1 ? [] : dateKeys.slice(first);
+  },
+
+  // "On days you do X, you finish more of everything else."
+  // For each habit, compares the share of the OTHER habits done on days
+  // it was done vs days it was not (skips excluded both ways). Returns
+  // the habit with the biggest positive gap, or null.
+  lift(log, habitDefs, dateKeys) {
+    const keys = this.trackedKeys(log, dateKeys);
+    if (habitDefs.length < 2) return null;
+    let best = null;
+    habitDefs.forEach(h => {
+      const others = habitDefs.filter(o => o.id !== h.id);
+      let withSum = 0, withDays = 0, withoutSum = 0, withoutDays = 0;
+      keys.forEach(k => {
+        const entry = log[k] || {};
+        const v = entry[h.id];
+        if (v && v.skipped) return;
+        const counted = others.filter(o => !(entry[o.id] && entry[o.id].skipped));
+        if (!counted.length) return;
+        const share = counted.filter(o => entry[o.id] === true).length / counted.length;
+        if (v === true) { withSum += share; withDays++; }
+        else            { withoutSum += share; withoutDays++; }
+      });
+      if (withDays < INSIGHT_MIN_DAYS_EACH_SIDE || withoutDays < INSIGHT_MIN_DAYS_EACH_SIDE) return;
+      const withPct = withSum / withDays, withoutPct = withoutSum / withoutDays;
+      const gap = withPct - withoutPct;
+      if (gap < INSIGHT_MIN_LIFT) return;
+      if (!best || gap > best.gap) best = { habitId: h.id, withPct, withoutPct, withDays, withoutDays, gap };
+    });
+    return best;
+  },
+
+  // Completion rate per area, last 30 days vs the 30 before, plus a
+  // 4-point series (oldest first, one point per 30-day block within
+  // dateKeys) for the sparkline. Areas with no habits are left out.
+  areaTrends(log, habitDefs, missionDefs, columns, dateKeys) {
+    const keys = this.trackedKeys(log, dateKeys);
+    const rate = (habits, ks) => {
+      let done = 0, counted = 0;
+      ks.forEach(k => habits.forEach(h => {
+        const v = log[k] && log[k][h.id];
+        if (v && v.skipped) return;
+        counted++;
+        if (v === true) done++;
+      }));
+      return counted ? done / counted : null;
+    };
+    const blocks = [];
+    for (let end = keys.length; end > 0 && blocks.length < 4; end -= 30) {
+      blocks.unshift(keys.slice(Math.max(0, end - 30), end));
+    }
+    const out = [];
+    (columns || []).forEach(col => {
+      const habits = habitDefs.filter(h => goalLogic.habitArea(h, missionDefs) === col.key);
+      if (!habits.length) return;
+      const points = blocks.map(b => rate(habits, b));
+      const current  = points.length >= 1 ? points[points.length - 1] : null;
+      const previous = points.length >= 2 ? points[points.length - 2] : null;
+      // Need a full previous block before calling it a trend.
+      const hasPrev = blocks.length >= 2 && blocks[blocks.length - 2].length === 30 && previous !== null;
+      out.push({
+        area: col.key,
+        label: col.label,
+        current,
+        previous: hasPrev ? previous : null,
+        change: hasPrev && current !== null ? current - previous : null,
+        points,
+      });
+    });
+    return out.length ? out : null;
+  },
+
+  // The habit missed most often in the last 30 tracked days (skips do
+  // not count as misses), with the weekdays it is missed on most.
+  // weekdays: 0 = Sunday ... 6 = Saturday, most misses first (top 2).
+  slipping(log, habitDefs, dateKeys) {
+    const keys = this.trackedKeys(log, dateKeys).slice(-30);
+    let worst = null;
+    habitDefs.forEach(h => {
+      let missed = 0, counted = 0;
+      const byDay = [0, 0, 0, 0, 0, 0, 0];
+      keys.forEach(k => {
+        const v = log[k] && log[k][h.id];
+        if (v && v.skipped) return;
+        counted++;
+        if (v !== true) {
+          missed++;
+          const [y, m, d] = k.split('-').map(Number);
+          byDay[new Date(y, m - 1, d).getDay()]++;
+        }
+      });
+      if (missed < INSIGHT_MIN_MISSES) return;
+      if (!worst || missed > worst.missed) {
+        const weekdays = byDay.map((n, i) => ({ i, n })).filter(x => x.n > 0)
+          .sort((a, b) => b.n - a.n || a.i - b.i).slice(0, 2).map(x => x.i);
+        worst = { habitId: h.id, missed, counted, weekdays };
+      }
+    });
+    return worst;
+  },
+};
+/* INSIGHTS-END */
+
 /* ================================================================
    STORAGE
    ================================================================ */
