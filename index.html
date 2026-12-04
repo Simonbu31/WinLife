@@ -621,6 +621,19 @@
 
   /* Edit Habits list (v2): one list per type, rows open the habit sheet */
   .editor-new-habit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px; border: 1px dashed #3A3A3C; background: none; color: var(--amber); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .editor-area-head { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .editor-area-input { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid transparent; padding: 6px 2px; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; outline: none; }
+  .editor-area-input:focus { border-bottom-color: var(--amber); color: var(--text-primary); }
+  .editor-area-del { background: none; border: 0; color: var(--text-dim); font: inherit; font-size: 13px; min-height: 36px; cursor: pointer; }
+  .editor-add-area { background: none; border: 0; color: var(--text-secondary); font: inherit; font-size: 15px; min-height: 44px; cursor: pointer; align-self: flex-start; margin-top: 6px; }
+  .editor-empty { font-size: 13px; color: var(--text-dim); padding: 4px 2px 8px; }
+  .goal-ms-list { display: flex; flex-direction: column; gap: 8px; }
+  .goal-ms-row { display: flex; align-items: center; gap: 8px; }
+  .goal-ms-row .habit-sheet-input { flex: 1; }
+  .goal-ms-remove { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; background: var(--bg-card-hover); color: var(--text-secondary); font-size: 14px; cursor: pointer; }
+  .goal-ms-add { align-self: flex-start; background: none; border: 0; color: var(--amber); font: inherit; font-size: 15px; font-weight: 600; min-height: 40px; cursor: pointer; padding: 0; }
+  .habit-type-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .habit-sheet-block.hidden { display: none; }
   .editor-section-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; margin-top: 10px; padding: 0 2px; }
 
   /* ============================================================
@@ -1744,13 +1757,58 @@
 
 <div class="feedback-modal editor-modal hidden" id="goalsEditorModal">
   <div class="feedback-box editor-box">
-    <div class="feedback-title">Edit Goals</div>
-    <div class="editor-scroll" id="goalsEditorColumns"></div>
+    <div class="feedback-title">Goals and areas</div>
+    <p class="feedback-sub">Tap a goal to change it. Tap an area name to rename it.</p>
+    <div class="editor-scroll">
+      <button class="editor-new-habit" id="editNewGoalBtn">+ New goal</button>
+      <div id="goalsEditorColumns"></div>
+      <button class="editor-add-area" id="editAddAreaBtn">+ Add an area</button>
+    </div>
     <div class="feedback-error" id="goalsEditorError"></div>
     <div class="feedback-actions">
       <button class="ob-skip" id="goalsEditorCancel">Cancel</button>
       <button class="ob-btn" id="goalsEditorSave" style="margin-top:0; padding: 10px 20px;">Save</button>
     </div>
+  </div>
+</div>
+
+<div class="habit-sheet-backdrop hidden" id="goalSheet">
+  <div class="habit-sheet" role="dialog" aria-labelledby="goalSheetTitle">
+    <div class="habit-sheet-grip"></div>
+    <div class="habit-sheet-top">
+      <button class="habit-sheet-cancel" id="goalSheetCancel">Cancel</button>
+      <h2 id="goalSheetTitle">New goal</h2>
+      <button class="habit-sheet-save" id="goalSheetSave">Add</button>
+    </div>
+    <div class="habit-sheet-field">
+      <label class="habit-sheet-label" for="goalSheetName">What do you want to reach?</label>
+      <input class="habit-sheet-input" id="goalSheetName" type="text" maxlength="60" placeholder="e.g. Run a half marathon" autocomplete="off">
+    </div>
+    <div class="habit-sheet-field">
+      <span class="habit-sheet-label">Which area?</span>
+      <div class="habit-sheet-goals" id="goalSheetAreas"></div>
+    </div>
+    <div class="habit-sheet-field">
+      <span class="habit-sheet-label">How will you track it?</span>
+      <div class="habit-type-grid three">
+        <button class="habit-type-card" data-kind="simple"><span class="habit-type-title">Done once</span><span class="habit-type-sub">Tick it off</span></button>
+        <button class="habit-type-card" data-kind="milestones"><span class="habit-type-title">Milestones</span><span class="habit-type-sub">Steps on the way</span></button>
+        <button class="habit-type-card" data-kind="number"><span class="habit-type-title">A number</span><span class="habit-type-sub">Count up to it</span></button>
+      </div>
+    </div>
+    <div class="habit-sheet-field habit-sheet-block hidden" id="goalSheetMilestones">
+      <span class="habit-sheet-label">Milestones</span>
+      <div class="goal-ms-list" id="goalSheetMsList"></div>
+      <button class="goal-ms-add" id="goalSheetMsAdd">+ Add milestone</button>
+    </div>
+    <div class="habit-sheet-field habit-sheet-block hidden" id="goalSheetNumber">
+      <label class="habit-sheet-label" for="goalSheetTarget">Target</label>
+      <input class="habit-sheet-input" id="goalSheetTarget" type="number" inputmode="numeric" min="1" max="100000" placeholder="e.g. 24">
+      <span class="habit-sheet-note" id="goalSheetNumberNote">You count up with + and - on the Goals page.</span>
+    </div>
+    <span class="habit-sheet-note">Reaching a goal is worth 500 XP.</span>
+    <div class="habit-sheet-error" id="goalSheetError"></div>
+    <button class="habit-sheet-delete hidden" id="goalSheetDelete">Delete goal</button>
   </div>
 </div>
 
@@ -2192,6 +2250,128 @@ function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDe
 
   sheet.classList.remove('hidden');
   if (!habit) setTimeout(() => nameEl.focus(), 250);
+}
+
+/* ================================================================
+   GOAL SHEET (v2) - "New goal" / "Edit goal": name, area and how it
+   is tracked (done once, milestones, or a number to count up to).
+   Works on a setup object passed in; the caller persists.
+   ================================================================ */
+function openGoalSheet({ setup, goal = null, presetArea = null, progressNow = null, onSave, onDelete }) {
+  const sheet   = document.getElementById('goalSheet');
+  const nameEl  = document.getElementById('goalSheetName');
+  const areasEl = document.getElementById('goalSheetAreas');
+  const msBlock = document.getElementById('goalSheetMilestones');
+  const msList  = document.getElementById('goalSheetMsList');
+  const numBlock = document.getElementById('goalSheetNumber');
+  const targetEl = document.getElementById('goalSheetTarget');
+  const errEl   = document.getElementById('goalSheetError');
+  const delBtn  = document.getElementById('goalSheetDelete');
+  const kindBtns = [...sheet.querySelectorAll('.habit-type-card')];
+
+  let area = goal ? goal.column : (presetArea || (setup.columns[0] || {}).key);
+  let kind = goal ? (goal.subGoals ? 'milestones' : goal.progress ? 'number' : 'simple') : 'simple';
+  // Milestones being edited: keep ids so their done state survives.
+  let milestones = goal && goal.subGoals ? goal.subGoals.map(sg => ({ ...sg })) : [];
+  let deleteArmed = false;
+
+  function renderAreas() {
+    areasEl.innerHTML = setup.columns.map(c => `
+      <button class="habit-goal-option${c.key === area ? ' selected' : ''}" data-key="${escAttr(c.key)}">
+        <span class="habit-goal-option-text"><span class="habit-goal-option-label">${escHtml(c.label)}</span></span>
+        <span class="habit-goal-radio"></span>
+      </button>`).join('');
+  }
+  function readMilestones() {
+    [...msList.querySelectorAll('input')].forEach((inp, i) => { milestones[i].label = inp.value; });
+  }
+  function renderMilestones() {
+    msList.innerHTML = milestones.map((m, i) => `
+      <div class="goal-ms-row">
+        <input class="habit-sheet-input small" type="text" maxlength="60" placeholder="Milestone ${i + 1}" value="${escAttr(m.label || '')}">
+        <button class="goal-ms-remove" data-i="${i}" aria-label="Remove milestone">&#10005;</button>
+      </div>`).join('');
+  }
+  function renderKind() {
+    kindBtns.forEach(b => b.classList.toggle('selected', b.dataset.kind === kind));
+    msBlock.classList.toggle('hidden', kind !== 'milestones');
+    numBlock.classList.toggle('hidden', kind !== 'number');
+    if (kind === 'milestones' && !milestones.length) { milestones = [{ label: '' }, { label: '' }]; renderMilestones(); }
+  }
+
+  document.getElementById('goalSheetTitle').textContent = goal ? 'Edit goal' : 'New goal';
+  document.getElementById('goalSheetSave').textContent = goal ? 'Save' : 'Add';
+  nameEl.value = goal ? goal.label : '';
+  targetEl.value = goal && goal.progress ? goal.progress.total : '';
+  document.getElementById('goalSheetNumberNote').textContent = progressNow != null
+    ? `You're at ${progressNow}. Count up with + and - on the Goals page.`
+    : 'You count up with + and - on the Goals page.';
+  errEl.textContent = '';
+  delBtn.classList.toggle('hidden', !goal || !onDelete);
+  delBtn.textContent = 'Delete goal';
+  renderAreas();
+  renderMilestones();
+  renderKind();
+
+  areasEl.onclick = (e) => {
+    const b = e.target.closest('.habit-goal-option');
+    if (b) { area = b.dataset.key; renderAreas(); }
+  };
+  kindBtns.forEach(b => { b.onclick = () => { readMilestones(); kind = b.dataset.kind; renderKind(); }; });
+  msList.onclick = (e) => {
+    const b = e.target.closest('.goal-ms-remove');
+    if (!b) return;
+    readMilestones();
+    milestones.splice(Number(b.dataset.i), 1);
+    renderMilestones();
+  };
+  document.getElementById('goalSheetMsAdd').onclick = () => {
+    readMilestones();
+    milestones.push({ label: '' });
+    renderMilestones();
+    const inputs = msList.querySelectorAll('input');
+    inputs[inputs.length - 1].focus();
+  };
+
+  function close() { sheet.classList.add('hidden'); }
+  document.getElementById('goalSheetCancel').onclick = close;
+  sheet.onclick = (e) => { if (e.target === sheet) close(); };
+  delBtn.onclick = () => {
+    if (!deleteArmed) { deleteArmed = true; delBtn.textContent = 'Tap again to delete'; return; }
+    close();
+    onDelete();
+  };
+
+  document.getElementById('goalSheetSave').onclick = () => {
+    readMilestones();
+    const label = nameEl.value.trim();
+    if (!label) { errEl.textContent = 'Give the goal a name.'; nameEl.focus(); return; }
+    if (!area) { errEl.textContent = 'Pick an area.'; return; }
+    const out = goal ? { ...goal } : { id: slugify(label, setup.missions.map(m => m.id)), xp: 500 };
+    out.label = label;
+    out.column = area;
+    delete out.subGoals;
+    delete out.progress;
+    if (kind === 'milestones') {
+      const kept = milestones.map(m => ({ ...m, label: (m.label || '').trim() })).filter(m => m.label);
+      if (!kept.length) { errEl.textContent = 'Add at least one milestone, or pick another way to track it.'; return; }
+      const ids = [];
+      out.subGoals = kept.map(m => {
+        const id = m.id || slugify(m.label, ids);
+        ids.push(id);
+        return { ...m, id, xp: m.xp || 50 };
+      });
+    } else if (kind === 'number') {
+      const total = parseInt(targetEl.value, 10);
+      if (!(total > 0)) { errEl.textContent = 'Set a target number.'; targetEl.focus(); return; }
+      out.progress = { current: goal && goal.progress ? goal.progress.current : 0, total };
+    }
+    close();
+    onSave(out);
+  };
+
+  sheet.classList.remove('hidden');
+  if (!goal) setTimeout(() => nameEl.focus(), 250);
 }
 
 /* ================================================================
@@ -4943,75 +5123,98 @@ function init() {
 
   let editGoalsState = null;
 
-  function missionSubLabel(m) {
-    if (m.subGoals) return `${m.subGoals.length} sub-goal${m.subGoals.length === 1 ? '' : 's'}`;
-    if (m.progress) return `progress: ${m.progress.current}/${m.progress.total}`;
-    return '';
+  // List row: how the goal is tracked plus how many habits feed it.
+  function goalEditorRow(m) {
+    const parts = [];
+    if (m.subGoals) parts.push(`${m.subGoals.length} milestone${m.subGoals.length === 1 ? '' : 's'}`);
+    else if (m.progress) parts.push(`Count to ${m.progress.total}`);
+    else parts.push('Done once');
+    const fed = goalLogic.habitsForGoal(m.id, editGoalsState.habits).length;
+    parts.push(fed ? `fed by ${fed} habit${fed === 1 ? '' : 's'}` : 'no habit yet');
+    return { id: m.id, label: escHtml(m.label), sub: parts.join(' &middot; ') };
+  }
+
+  function openStagedGoal(id) {
+    const goal = editGoalsState.missions.find(m => m.id === id);
+    if (!goal) return;
+    const st = missions[id] || {};
+    openGoalSheet({
+      setup: editGoalsState,
+      goal,
+      progressNow: goal.progress ? (st.progress ?? goal.progress.current) : null,
+      onSave: (g) => { editGoalsState.missions = editGoalsState.missions.map(m => m.id === id ? g : m); renderEditGoalsColumns(); },
+      onDelete: () => { editGoalsState.missions = editGoalsState.missions.filter(m => m.id !== id); renderEditGoalsColumns(); },
+    });
+  }
+
+  function newGoal(presetArea) {
+    openGoalSheet({
+      setup: editGoalsState,
+      presetArea,
+      onSave: (g) => { editGoalsState.missions.push(g); renderEditGoalsColumns(); },
+    });
   }
 
   function renderEditGoalsColumns() {
     goalsEditorColumns.innerHTML = '';
     editGoalsState.columns.forEach(col => {
       const colEl = document.createElement('div');
-      colEl.className = 'ob-mission-col';
+      const inCol = editGoalsState.missions.filter(m => m.column === col.key);
 
+      const head = document.createElement('div');
+      head.className = 'editor-area-head';
       const hdr = document.createElement('input');
-      hdr.className = 'editor-heading-input';
+      hdr.className = 'editor-area-input';
       hdr.type = 'text';
       hdr.maxLength = 30;
       hdr.value = col.label;
+      hdr.setAttribute('aria-label', 'Area name');
       hdr.addEventListener('input', () => { col.label = hdr.value; });
-      colEl.appendChild(hdr);
-
-      const addRow = document.createElement('div');
-      addRow.className = 'ob-mission-add-row';
-      const inp = document.createElement('input');
-      inp.className = 'ob-input ob-input-sm';
-      inp.placeholder = 'Goal name';
-      inp.maxLength = 60;
-      const addBtn = document.createElement('button');
-      addBtn.className = 'ob-add-btn';
-      addBtn.textContent = '+ Add';
-      addRow.appendChild(inp); addRow.appendChild(addBtn);
-      colEl.appendChild(addRow);
+      head.appendChild(hdr);
+      if (!inCol.length && editGoalsState.columns.length > 1) {
+        const del = document.createElement('button');
+        del.className = 'editor-area-del';
+        del.textContent = 'Remove';
+        del.addEventListener('click', () => {
+          editGoalsState.columns = editGoalsState.columns.filter(c => c.key !== col.key);
+          renderEditGoalsColumns();
+        });
+        head.appendChild(del);
+      }
+      colEl.appendChild(head);
 
       const listEl = document.createElement('div');
       listEl.className = 'ob-list';
       colEl.appendChild(listEl);
-
-      function refreshList() {
-        const missionsInCol = editGoalsState.missions.filter(m => m.column === col.key);
-        renderList(listEl, missionsInCol.map(m => ({ label: m.label, sub: missionSubLabel(m), xp: m.xp })), (i) => {
-          const id = missionsInCol[i].id;
+      if (inCol.length) {
+        renderList(listEl, inCol.map(goalEditorRow), (i) => {
+          const id = inCol[i].id;
           editGoalsState.missions = editGoalsState.missions.filter(m => m.id !== id);
-          refreshList();
-        }, null, {
-          fields: ['label', 'xp'],
-          onSave: (i, values) => {
-            const mission = editGoalsState.missions.find(m => m.id === missionsInCol[i].id);
-            Object.assign(mission, values);
-            refreshList();
-          },
-        });
+          renderEditGoalsColumns();
+        }, null, { open: (i) => openStagedGoal(inCol[i].id) });
+      } else {
+        const empty = document.createElement('button');
+        empty.className = 'goal-ms-add';
+        empty.textContent = '+ Add a goal here';
+        empty.addEventListener('click', () => newGoal(col.key));
+        colEl.appendChild(empty);
       }
-
-      function addMission() {
-        const label = inp.value.trim();
-        if (!label) { inp.focus(); return; }
-        const ids = editGoalsState.missions.map(m => m.id);
-        editGoalsState.missions.push({ id: slugify(label, ids), label, column: col.key, xp: 500 });
-        inp.value = '';
-        inp.focus();
-        refreshList();
-      }
-
-      addBtn.addEventListener('click', addMission);
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') addMission(); });
-
-      refreshList();
       goalsEditorColumns.appendChild(colEl);
     });
   }
+
+  document.getElementById('editNewGoalBtn').addEventListener('click', () => newGoal(null));
+  document.getElementById('editAddAreaBtn').addEventListener('click', () => {
+    const keys = editGoalsState.columns.map(c => c.key);
+    let n = editGoalsState.columns.length + 1;
+    let key = 'area' + n;
+    while (keys.includes(key)) key = 'area' + (++n);
+    editGoalsState.columns.push({ key, label: 'New area' });
+    renderEditGoalsColumns();
+    const inputs = goalsEditorColumns.querySelectorAll('.editor-area-input');
+    const last = inputs[inputs.length - 1];
+    last.focus(); last.select();
+  });
 
   function openGoalsEditor() {
     editGoalsState = getEditableSetup();
@@ -5041,13 +5244,23 @@ function init() {
       return;
     }
     if (editGoalsState.columns.some(c => !c.label.trim())) {
-      goalsEditorError.textContent = 'Column names can\'t be empty.';
+      goalsEditorError.textContent = 'Area names can\'t be empty.';
       return;
     }
+    editGoalsState.columns.forEach(c => { c.label = c.label.trim(); });
+    // Habits pointing at a deleted goal or area fall back cleanly: keep
+    // the goal's area when the goal is gone, drop areas that are gone.
+    const goalIds = new Set(editGoalsState.missions.map(m => m.id));
+    const areaKeys = new Set(editGoalsState.columns.map(c => c.key));
+    editGoalsState.habits.forEach(h => {
+      if (h.goalId && !goalIds.has(h.goalId)) delete h.goalId;
+      if (h.area && !areaKeys.has(h.area)) delete h.area;
+    });
     localStorage.setItem(KEYS.setup, JSON.stringify(editGoalsState));
     sync.push();
     closeGoalsEditor();
     renderAll(player, habits, log, missions, onMissionUpdate);
+    refreshSettingsSummary();
   });
 
   exportBtn.addEventListener('click', () => {
