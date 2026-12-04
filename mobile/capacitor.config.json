@@ -2,8 +2,8 @@
   "appId": "com.simonburkhardt.liferpg",
   "appName": "WinLife",
   "webDir": "www",
-  "backgroundColor": "#111110",
+  "backgroundColor": "#000000",
   "ios": {
-    "backgroundColor": "#111110"
+    "backgroundColor": "#000000"
   }
 }
