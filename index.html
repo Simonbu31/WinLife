@@ -39,16 +39,13 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/posthog-js@1.447.6/dist/array.full.js" async onload="initAnalytics()"></script>
 <script>
-  // Only load the native notifications/purchases bridges inside the WinLife
+  // Only load the native notifications bridge inside the WinLife
   // app shell - these files reference a Capacitor-only global and would
   // throw on plain web.
   if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
     var lnScript = document.createElement('script');
     lnScript.src = 'local-notifications.js';
     document.head.appendChild(lnScript);
-    var iapScript = document.createElement('script');
-    iapScript.src = 'iap.js';
-    document.head.appendChild(iapScript);
   }
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
@@ -1005,6 +1002,47 @@
   .feedback-title { font-size: 20px; font-weight: 600; }
   .feedback-box { border-radius: 18px; background: var(--bg-card); }
   .feedback-actions .ob-btn { min-height: 44px; font-size: 15px; }
+  /* v2 onboarding: progress bar, back button, chips, pledge, reveal */
+  #onboardingOverlay { align-items: flex-start; }
+  .ob-progress { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 56px; right: 56px; height: 3px; border-radius: 2px; background: var(--bg-card-hover); z-index: 2; }
+  .ob-progress-fill { height: 100%; width: 0; border-radius: 2px; background: var(--amber); transition: width .35s ease; }
+  .ob-back { position: fixed; top: calc(2px + env(safe-area-inset-top)); left: 10px; width: 40px; height: 28px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 28px; line-height: 24px; cursor: pointer; z-index: 2; visibility: hidden; }
+  #onboardingOverlay .ob-inner { padding-top: calc(52px + env(safe-area-inset-top)); }
+  .ob-inner-center { min-height: 70vh; justify-content: center; }
+  .ob-group { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .ob-group-label { font-size: 13px; font-weight: 600; color: var(--amber); }
+  .ob-group-label small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--text-dim); }
+  .ob-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ob-chip { text-align: left; line-height: 1.3; }
+  .ob-own-row { display: flex; gap: 8px; }
+  .ob-own-row .ob-input { flex: 1; }
+  .ob-pledge { margin-top: 18px; padding: 18px; border-radius: 16px; background: var(--bg-card); display: flex; flex-direction: column; gap: 16px; }
+  .ob-pledge-text { margin: 0; font-size: 17px; line-height: 1.45; color: var(--text-primary); }
+  .ob-hold { position: relative; overflow: hidden; min-height: 56px; border: 1px solid var(--amber); border-radius: 14px; background: transparent; color: var(--amber); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  .ob-hold-fill { position: absolute; inset: 0; width: 0; background: var(--amber); }
+  .ob-hold.holding .ob-hold-fill { width: 100%; transition: width 1.3s linear; }
+  .ob-hold-label { position: relative; }
+  .ob-hold.holding .ob-hold-label, .ob-hold.done .ob-hold-label { color: #000; }
+  .ob-hold.done .ob-hold-fill { width: 100%; }
+  .ob-build-list { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+  .ob-build-item { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--text-secondary); opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .3s ease; }
+  .ob-build-item.show { opacity: 1; transform: none; }
+  .ob-build-check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-mid); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #000; flex: none; transition: background .2s ease, border-color .2s ease; }
+  .ob-build-item.done { color: var(--text-primary); }
+  .ob-build-item.done .ob-build-check { background: var(--amber); border-color: var(--amber); }
+  .ob-vision-quote { margin: 4px 0 0; padding: 14px 16px; border-left: 2px solid var(--amber); border-radius: 0 12px 12px 0; background: var(--bg-card); font-size: 16px; line-height: 1.5; color: var(--text-primary); }
+  .ob-vision-quote:empty { display: none; }
+  .ob-reveal-goals { display: flex; flex-direction: column; gap: 10px; }
+  .ob-reveal-goal { padding: 14px 16px; border-radius: 14px; background: var(--bg-card); }
+  .ob-reveal-goal-head { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 600; color: var(--text-primary); }
+  .ob-reveal-goal-head span:last-child { font-size: 12px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
+  .ob-reveal-habit { margin-top: 8px; font-size: 14px; color: var(--text-secondary); }
+  .ob-reveal-start { margin-top: 6px; color: var(--text-primary); }
+  .paywall-timeline { display: none; flex-direction: column; gap: 10px; margin: 2px 0 4px; padding: 14px 16px; border-radius: 14px; background: var(--bg-card); }
+  .paywall-timeline.show { display: flex; }
+  .paywall-timeline-row { display: flex; gap: 12px; font-size: 14px; line-height: 1.4; color: var(--text-secondary); }
+  .paywall-timeline-row b { flex: none; width: 64px; color: var(--text-primary); font-weight: 600; }
+  .levelup-vision { display: block; margin-bottom: 14px; font-size: 15px; line-height: 1.45; color: var(--text-secondary); font-style: italic; }
 
   .paywall-plans {
     display: flex;
@@ -1431,94 +1469,119 @@
 
 <div class="onboarding-overlay hidden" id="onboardingOverlay">
 
-  <!-- Screen 1: Name -->
+  <div class="ob-progress" id="obProgress" aria-hidden="true"><div class="ob-progress-fill" id="obProgressFill"></div></div>
+  <button class="ob-back" id="obBack" type="button" aria-label="Back">&lsaquo;</button>
+
+  <!-- Screen 1: Hook + name -->
   <div class="ob-screen active" id="obName">
     <div class="ob-inner">
       <div class="ob-eyebrow">WinLife</div>
-      <h1 class="ob-title">Let's set you up.</h1>
-      <p class="ob-sub">WinLife connects your daily habits to the goals they serve. Takes two minutes. What should we call you?</p>
+      <h1 class="ob-title">Most goals die by February. Let's make yours stick.</h1>
+      <p class="ob-sub">In two minutes you'll have a clear picture of the life you want and the daily habits that get you there. First, what should we call you?</p>
       <input class="ob-input" id="obNameInput" type="text" placeholder="Your name" maxlength="24" autocomplete="off">
-      <input class="ob-input ob-input-sm" id="obReferralInput" type="text" placeholder="Referral code (optional)" maxlength="24" autocomplete="off" style="margin-top:8px">
-      <button class="ob-btn" id="obNameNext">Continue</button>
+      <button class="ob-btn" id="obNameNext">Let's start</button>
+      <input class="ob-input ob-input-sm" id="obReferralInput" type="text" placeholder="Referral code (optional)" maxlength="24" autocomplete="off">
       <label class="ob-skip" for="obOnboardImport">Already have data? Import backup</label>
       <input type="file" id="obOnboardImport" style="display:none">
     </div>
   </div>
 
-  <!-- Screen 2: Domains of Mastery -->
+  <!-- Screen 2: Areas -->
   <div class="ob-screen" id="obDomainsScreen">
     <div class="ob-inner">
-      <div class="ob-eyebrow">Step 2 of 5</div>
-      <h2 class="ob-title">Your areas</h2>
-      <p class="ob-sub">The big parts of life you want to grow, like Mind, Body or Business. Pick up to 4. Goals for each come next.</p>
+      <h2 class="ob-title">Which parts of your life do you want to win?</h2>
+      <p class="ob-sub">Pick up to 4.</p>
       <div class="ob-domains" id="obDomains">
         <button class="ob-domain-chip" data-domain="Mind">Mind</button>
         <button class="ob-domain-chip" data-domain="Body">Body</button>
         <button class="ob-domain-chip" data-domain="Business">Business</button>
         <button class="ob-domain-chip" data-domain="Relationships">Relationships</button>
-        <button class="ob-domain-chip ob-domain-custom" id="obDomainCustomBtn">+ Custom</button>
+        <button class="ob-domain-chip ob-domain-custom" id="obDomainCustomBtn">+ Your own</button>
       </div>
-      <input class="ob-input ob-input-sm" id="obCustomDomainInput" placeholder="Area name" maxlength="24" style="display:none; margin-top:12px">
-      <button class="ob-btn" id="obDomainsNext">Next →</button>
-      <button class="ob-skip" id="obDomainsSkip">Skip for now</button>
+      <input class="ob-input ob-input-sm" id="obCustomDomainInput" placeholder="Area name, then Enter" maxlength="24" style="display:none">
+      <p class="feedback-error" id="obDomainsError"></p>
+      <button class="ob-btn" id="obDomainsNext">Continue</button>
     </div>
   </div>
 
-  <!-- Screen 3: Goals per Domain -->
+  <!-- Screen 3: Vision (Future Authoring) -->
+  <div class="ob-screen" id="obVision">
+    <div class="ob-inner">
+      <div class="ob-eyebrow">Your future</div>
+      <h2 class="ob-title">It's three years from now. Everything went right.</h2>
+      <p class="ob-sub">What does your life look like? Tap what fits, or write your own.</p>
+      <div id="obVisionList"></div>
+      <button class="ob-btn" id="obVisionNext">This is what I want</button>
+    </div>
+  </div>
+
+  <!-- Screen 4: The life to avoid -->
+  <div class="ob-screen" id="obShadow">
+    <div class="ob-inner">
+      <div class="ob-eyebrow">The other future</div>
+      <h2 class="ob-title">And if nothing changes?</h2>
+      <p class="ob-sub">Be honest. If you keep doing exactly what you do now, where are you in three years?</p>
+      <div id="obShadowList"></div>
+      <button class="ob-btn" id="obShadowNext">I don't want that</button>
+    </div>
+  </div>
+
+  <!-- Screen 5: Goals -->
   <div class="ob-screen" id="obGoalsScreen">
     <div class="ob-inner">
-      <div class="ob-eyebrow">Step 3 of 5</div>
-      <h2 class="ob-title">Your goals</h2>
-      <p class="ob-sub">What do you want to reach this year in each area? Your habits will feed these. Finishing one is worth 500 XP.</p>
-      <div id="obMissionColumns"></div>
-      <button class="ob-btn" id="obGoalsNext">Next →</button>
-      <button class="ob-skip" id="obGoalsSkip">Skip for now</button>
+      <div class="ob-eyebrow">This year</div>
+      <h2 class="ob-title">Turn it into goals.</h2>
+      <p class="ob-sub">What will you reach this year? Tap a suggestion or write your own.</p>
+      <div id="obGoalsList"></div>
+      <button class="ob-btn" id="obGoalsNext">Continue</button>
     </div>
   </div>
 
-  <!-- Screen 4: Content Output -->
-  <div class="ob-screen" id="obOutput">
+  <!-- Screen 6: Daily habits, linked to goals -->
+  <div class="ob-screen" id="obHabits">
     <div class="ob-inner">
-      <div class="ob-eyebrow">Step 4 of 5</div>
-      <h2 class="ob-title">Do you make things?</h2>
-      <div id="obOutputGate">
-        <p class="ob-sub">Do you regularly ship or post things - content, code, music, writing? These become trackable daily output habits.</p>
-        <button class="ob-btn" id="obOutputYesBtn">Yes, add output habits</button>
-        <button class="ob-skip" id="obOutputNoBtn">No, skip this</button>
-      </div>
-      <div id="obOutputItems" style="display:none">
-        <p class="ob-sub">What do you create or ship? Output habits earn 15 XP a day.</p>
-        <div class="ob-add-row">
-          <input class="ob-input ob-input-sm" id="obOutputLabel" type="text" placeholder="Output habit" maxlength="40">
-          <input class="ob-input ob-input-sm" id="obOutputSub"   type="text" placeholder="Note (optional)" maxlength="40">
-          <button class="ob-add-btn" id="obOutputAdd">+ Add</button>
-        </div>
-        <p class="feedback-error" id="obOutputError"></p>
-        <div class="ob-list" id="obOutputList"></div>
-        <button class="ob-btn" id="obOutputNext">Next →</button>
-        <button class="ob-skip" id="obOutputSkip">Skip for now</button>
-      </div>
+      <div class="ob-eyebrow">Every day</div>
+      <h2 class="ob-title">What will you do daily to get there?</h2>
+      <p class="ob-sub">Small is fine. Each habit counts towards its goal.</p>
+      <div id="obHabitsList"></div>
+      <p class="feedback-error" id="obHabitsError"></p>
+      <button class="ob-btn" id="obHabitsNext">Continue</button>
     </div>
   </div>
 
-  <!-- Screen 5: Daily Routines -->
-  <div class="ob-screen" id="obRoutines">
+  <!-- Screen 7: Check-in time + commitment -->
+  <div class="ob-screen" id="obCommit">
     <div class="ob-inner">
-      <div class="ob-eyebrow">Step 5 of 5</div>
-      <h2 class="ob-title">Daily routines</h2>
-      <p class="ob-sub">What will you show up for every day? Add them one by one. Routines earn 10 XP a day. You can link each one to a goal later in Settings.</p>
-      <div class="ob-add-row">
-        <input class="ob-input ob-input-sm" id="obRoutineLabel" type="text" placeholder="Habit name" maxlength="40">
-        <input class="ob-input ob-input-sm" id="obRoutineSub"   type="text" placeholder="Note (optional)" maxlength="40">
-        <button class="ob-add-btn" id="obRoutineAdd">+ Add</button>
+      <div class="ob-eyebrow">Your promise</div>
+      <h2 class="ob-title">When do you check in?</h2>
+      <p class="ob-sub">One minute a day. We'll remind you.</p>
+      <div class="ob-domains" id="obTimeChips"></div>
+      <div class="ob-pledge">
+        <p class="ob-pledge-text" id="obPledgeText"></p>
+        <button class="ob-hold" id="obHoldBtn" type="button"><span class="ob-hold-fill" id="obHoldFill"></span><span class="ob-hold-label" id="obHoldLabel">Hold to commit</span></button>
       </div>
-      <p class="feedback-error" id="obRoutineError"></p>
-      <div class="ob-list" id="obRoutineList"></div>
-      <button class="ob-btn" id="obRoutinesNext">Start my first day</button>
-      <button class="ob-skip" id="obRoutinesSkip">Skip for now</button>
     </div>
   </div>
 
+  <!-- Screen 8: Building -->
+  <div class="ob-screen" id="obBuilding">
+    <div class="ob-inner ob-inner-center">
+      <h2 class="ob-title">Building your system&hellip;</h2>
+      <div class="ob-build-list" id="obBuildList"></div>
+    </div>
+  </div>
+
+  <!-- Screen 9: Reveal -->
+  <div class="ob-screen" id="obReveal">
+    <div class="ob-inner">
+      <div class="ob-eyebrow" id="obRevealEyebrow">Your system</div>
+      <h2 class="ob-title">This is who you're becoming.</h2>
+      <blockquote class="ob-vision-quote" id="obRevealQuote"></blockquote>
+      <div class="ob-reveal-goals" id="obRevealGoals"></div>
+      <p class="ob-sub ob-reveal-start">Week 1 starts today.</p>
+      <button class="ob-btn" id="obRevealNext">Let's go</button>
+    </div>
+  </div>
 </div><!-- /onboarding-overlay -->
 
 <div class="onboarding-overlay paywall-v2 hidden" id="paywallOverlay">
@@ -1527,11 +1590,17 @@
       <div class="paywall-topbar"><button class="paywall-close" id="paywallCloseBtn" aria-label="Close">&#10005;</button></div>
       <div class="paywall-head">
         <span class="paywall-eyebrow">WINLIFE PRO</span>
-        <h1 class="paywall-title">See what's actually working.</h1>
-        <p class="paywall-lede">Tracking is free. Pro turns your data into answers.</p>
+        <h1 class="paywall-title" id="paywallTitle">See what's actually working.</h1>
+        <p class="paywall-lede" id="paywallLede">Tracking is free. Pro turns your data into answers.</p>
       </div>
 
-      <div class="paywall-features">
+      <div class="paywall-features paywall-features-hard" id="paywallFeaturesHard" style="display:none">
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Your goals and daily habits</b><small>linked together, one tap a day</small></span></div>
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Streaks, XP and levels</b><small>see yourself becoming that person</small></span></div>
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Which habits lift your day</b><small>and which ones keep slipping</small></span></div>
+        <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Your daily check-in reminder</b><small>so you never lose the thread</small></span></div>
+      </div>
+      <div class="paywall-features" id="paywallFeaturesSoft">
         <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Which habits lift your day</b><small>and which ones keep slipping, and when</small></span></div>
         <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Where you're growing</b><small>month-by-month trend for every area</small></span></div>
         <div class="paywall-feature"><span class="paywall-diamond">&#9670;</span><span><b>Your full history</b><small>every day since you started, not just 90</small></span></div>
@@ -1539,20 +1608,21 @@
       </div>
 
       <div class="paywall-bottom">
+        <div class="paywall-timeline" id="paywallTimeline"></div>
         <div class="paywall-plans" id="paywallPlans">
-          <div class="paywall-plan" data-product="winlife_pro_yearly">
-            <div class="paywall-plan-text">
-              <div class="paywall-plan-name">Yearly <span class="paywall-plan-badge">Best value</span></div>
-              <div class="paywall-plan-sub" data-price-sub="winlife_pro_yearly">&euro;24.99 / year</div>
-            </div>
-            <div class="paywall-plan-price" data-price="winlife_pro_yearly">&euro;24.99</div>
-          </div>
           <div class="paywall-plan" data-product="winlife_pro_monthly">
             <div class="paywall-plan-text">
-              <div class="paywall-plan-name">Monthly</div>
-              <div class="paywall-plan-sub" data-price-sub="winlife_pro_monthly">Billed monthly</div>
+              <div class="paywall-plan-name">Monthly <span class="paywall-plan-badge">1 week free</span></div>
+              <div class="paywall-plan-sub" data-price-sub="winlife_pro_monthly">1 week free, then &euro;3.99 / month</div>
             </div>
             <div class="paywall-plan-price" data-price="winlife_pro_monthly">&euro;3.99</div>
+          </div>
+          <div class="paywall-plan" data-product="winlife_pro_lifetime">
+            <div class="paywall-plan-text">
+              <div class="paywall-plan-name">Lifetime</div>
+              <div class="paywall-plan-sub" data-price-sub="winlife_pro_lifetime">Pay once, yours forever</div>
+            </div>
+            <div class="paywall-plan-price" data-price="winlife_pro_lifetime">&euro;29.99</div>
           </div>
         </div>
 
@@ -1565,7 +1635,7 @@
           <a class="paywall-link" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank">Terms</a><span>&middot;</span>
           <a class="paywall-link" href="https://simonbu31.github.io/WinLife/privacy.html" target="_blank">Privacy</a>
         </div>
-        <p class="paywall-legal">Auto-renews until cancelled. Manage or cancel anytime in your Apple ID subscription settings.</p>
+        <p class="paywall-legal">Monthly auto-renews until cancelled. Manage or cancel anytime in your Apple ID subscription settings. Lifetime is a one-time purchase.</p>
       </div>
     </div>
   </div>
@@ -2522,6 +2592,7 @@ const FREE_HABIT_LIMIT = 10; // total habits across both sections; existing habi
 let _premiumCache = null; // { active, expiresAt } | null (unknown/not fetched yet)
 
 function isPremiumUser() {
+  if (_rcActive) return true;
   if (!_premiumCache || !_premiumCache.active) return false;
   if (!_premiumCache.expiresAt) return true; // e.g. a non-expiring lifetime grant
   return new Date(_premiumCache.expiresAt) > new Date();
@@ -2558,154 +2629,210 @@ function statsHistoryLimitDays() {
 }
 
 /* ================================================================
-   IN-APP PURCHASES (WinLife Pro)
-   Native-only (iap.js / @capgo/native-purchases, see conditional loader
-   in <head>) - window.capacitorNativePurchases is undefined on web, so
-   every function here checks for it first and degrades to "not available
-   here" rather than throwing.
+   IN-APP PURCHASES (WinLife Pro) - RevenueCat
+   Native-only: @revenuecat/purchases-capacitor registers itself as
+   window.Capacitor.Plugins.Purchases inside the iOS shell. On web the
+   plugin is missing, so every function here checks for it first and
+   degrades to "not available here" instead of throwing.
 
-   v1 trust model: the client reports whatever StoreKit hands back straight
-   into subscription_events, unverified. Good enough at this scale; the
-   real fix (a Supabase Edge Function validating the JWS, or App Store
-   Server Notifications V2 feeding subscription_events server-side) is
-   future work, documented alongside the referral-partnership notes.
+   Plans: Monthly (auto-renewing, 1 week free for new subscribers) and
+   Lifetime (one-time, non-consumable). The old Yearly product stays in
+   IAP_PRODUCTS only so existing yearly subscribers keep Pro; it is no
+   longer sold. RevenueCat's "pro" entitlement covers all three.
+
+   Hard paywall: setups created by the 2.0 onboarding carry
+   setup.paywallRequired = true. On native, such users cannot use the app
+   until isPremiumUser() is true (see enforceHardPaywall in init()).
+   Older setups never get the flag, so existing free users keep the old
+   free tier (10 habits, 90 days). Web stays free for everyone.
+
+   subscription_events (Supabase) still gets a row per purchase so a
+   signed-in user's Pro also shows on the web app.
    ================================================================ */
-const IAP_PRODUCTS = { monthly: 'winlife_pro_monthly', yearly: 'winlife_pro_yearly' };
+const REVENUECAT_IOS_KEY = 'appl_UHJiFkfdAFJUAFQhFZlRjYwnPYq'; // public SDK key, safe in client code
+const RC_ENTITLEMENT = 'pro';
+const IAP_PRODUCTS = {
+  monthly:  'winlife_pro_monthly',
+  lifetime: 'winlife_pro_lifetime',
+  yearly:   'winlife_pro_yearly', // legacy, not sold anymore
+};
 
-function getNativePurchases() {
-  // Same access pattern as getLocalNotifications() (window.Capacitor.Plugins.X) -
-  // Capacitor's native runtime registers every loaded plugin there itself,
-  // regardless of the injected <script> tag's own load timing.
-  return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases;
+let _rcActive = false;        // RevenueCat says the "pro" entitlement is active
+let _rcProductId = null;      // product behind the active entitlement
+let _rcReady = null;          // Promise from configure, so calls wait for it
+let _rcOffering = null;       // cached current offering
+
+function getPurchasesPlugin() {
+  return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Purchases;
 }
 
-// Maps a StoreKit Transaction (from purchaseProduct/getPurchases/the
-// transactionUpdated listener) into a subscription_events row and writes it.
-async function reportTransaction(transaction) {
-  if (!transaction) return;
-  const expiresDate = transaction.expirationDate || null;
-  // isActive comes straight from StoreKit when present; fall back to "has
-  // an expiry in the future" for older plugin versions that omit it.
-  const active = transaction.isActive !== undefined
-    ? transaction.isActive
-    : (!expiresDate || new Date(expiresDate) > new Date());
+function isLifetimeUser() {
+  return _rcActive && _rcProductId === IAP_PRODUCTS.lifetime;
+}
 
-  // The local entitlement grant is unconditional - Apple already took the
-  // payment, so it must unlock the app regardless of whether this device
-  // also happens to have a Supabase account (offline-first, same as
-  // everything else here). Only the server-side bookkeeping row (used for
-  // the referral-partner payout reconciliation, not for gating features)
-  // needs a signed-in user, and is best-effort.
-  _premiumCache = { active, expiresAt: expiresDate };
-  localStorage.setItem(KEYS.premium, JSON.stringify(_premiumCache));
+// Reads RevenueCat CustomerInfo into the local entitlement state.
+function applyCustomerInfo(info) {
+  if (!info) return;
+  const ent = info.entitlements && info.entitlements.active && info.entitlements.active[RC_ENTITLEMENT];
+  _rcActive = !!ent;
+  _rcProductId = ent ? ent.productIdentifier : null;
+  if (ent) {
+    _premiumCache = { active: true, expiresAt: ent.expirationDate || null };
+    localStorage.setItem(KEYS.premium, JSON.stringify(_premiumCache));
+  }
+  if (typeof window.onEntitlementChanged === 'function') window.onEntitlementChanged();
+}
 
+// Called once from startApp() on native.
+function initIAP() {
+  const P = getPurchasesPlugin();
+  if (!P) return;
+  _rcReady = (async () => {
+    let appUserID;
+    try {
+      const { data: { user } } = sb ? await sb.auth.getUser() : { data: { user: null } };
+      if (user) appUserID = user.id; // same id as Supabase, so purchases follow the account
+    } catch (e) {}
+    await P.configure({ apiKey: REVENUECAT_IOS_KEY, appUserID });
+    P.addCustomerInfoUpdateListener((info) => applyCustomerInfo(info && info.customerInfo ? info.customerInfo : info));
+    const res = await P.getCustomerInfo();
+    applyCustomerInfo(res && res.customerInfo);
+    // Users who bought with the old StoreKit plugin: hand their receipt to
+    // RevenueCat once, so it knows about the existing subscription.
+    if (!_rcActive && localStorage.getItem(KEYS.premium) && !localStorage.getItem('lifeRPG_rc_synced')) {
+      try {
+        const synced = await P.syncPurchases();
+        localStorage.setItem('lifeRPG_rc_synced', '1');
+        applyCustomerInfo(synced && synced.customerInfo ? synced.customerInfo : synced);
+      } catch (e) { console.warn('RevenueCat sync failed:', e.message); }
+    }
+  })().catch((e) => { console.warn('RevenueCat init failed:', e.message); });
+}
+
+async function rcReady() {
+  const P = getPurchasesPlugin();
+  if (!P) throw new Error('In-app purchases are only available in the iOS app.');
+  if (!_rcReady) initIAP();
+  await _rcReady;
+  return P;
+}
+
+async function getCurrentOffering() {
+  const P = await rcReady();
+  const res = await P.getOfferings();
+  _rcOffering = res && res.current ? res.current : null;
+  return _rcOffering;
+}
+
+function findPackage(offering, productId) {
+  if (!offering) return null;
+  return (offering.availablePackages || []).find((p) => p.product && p.product.identifier === productId) || null;
+}
+
+// Writes a bookkeeping row for the web app / partner payouts. Best-effort.
+async function reportPurchase(productId, customerInfo) {
   try {
     if (!sb) return;
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return;
+    const ent = customerInfo && customerInfo.entitlements && customerInfo.entitlements.active
+      ? customerInfo.entitlements.active[RC_ENTITLEMENT] : null;
     await sb.from('subscription_events').insert({
       user_id: user.id,
-      event_type: active ? 'SUBSCRIBED' : 'EXPIRED', // v1: coarse - RENEWED/CANCELLED distinctions need App Store Server Notifications (v2)
-      product_id: transaction.productIdentifier || 'unknown',
-      transaction_id: String(transaction.transactionId),
-      purchase_date: transaction.purchaseDate || new Date().toISOString(),
-      expires_date: expiresDate,
-      raw_payload: transaction,
+      event_type: 'SUBSCRIBED',
+      product_id: productId,
+      transaction_id: 'rc_' + (customerInfo && customerInfo.originalAppUserId || user.id) + '_' + Date.now(),
+      purchase_date: new Date().toISOString(),
+      expires_date: ent ? (ent.expirationDate || null) : null,
+      raw_payload: { source: 'revenuecat', entitlement: ent || null },
     });
-  } catch(e) { console.warn('reportTransaction (server-side) failed:', e.message); }
+  } catch (e) { console.warn('reportPurchase failed:', e.message); }
 }
 
-// Called once from startApp() on native - catches renewals/restores/family-
-// shared purchases that happen outside an explicit purchasePro() call.
-function initIAP() {
-  const NativePurchases = getNativePurchases();
-  if (!NativePurchases) return;
-  NativePurchases.addListener('transactionUpdated', (transaction) => {
-    reportTransaction(transaction);
-  });
-}
-
+// Returns true when bought, false when the user cancelled Apple's sheet.
 async function purchasePro(productId) {
-  const NativePurchases = getNativePurchases();
-  if (!NativePurchases) throw new Error('In-app purchases are only available in the iOS app.');
-  const { data: { user } } = sb ? await sb.auth.getUser() : { data: { user: null } };
-  const transaction = await NativePurchases.purchaseProduct({
-    productIdentifier: productId,
-    productType: 'subs',
-    appAccountToken: user ? user.id : undefined, // ties the StoreKit transaction to this account for later server-side reconciliation
-  });
-  await reportTransaction(transaction);
-  return transaction;
+  const P = await rcReady();
+  const offering = _rcOffering || await getCurrentOffering();
+  const pkg = findPackage(offering, productId);
+  if (!pkg) throw new Error('This plan is not available right now. Please try again later.');
+  try {
+    const res = await P.purchasePackage({ aPackage: pkg });
+    applyCustomerInfo(res.customerInfo);
+    reportPurchase(productId, res.customerInfo);
+    return true;
+  } catch (e) {
+    if (e && (e.userCancelled || e.code === '1' || e.code === 1 || /cancel/i.test(e.message || ''))) return false;
+    throw e;
+  }
 }
 
 async function restorePurchasesFlow() {
-  const NativePurchases = getNativePurchases();
-  if (!NativePurchases) throw new Error('Restore is only available in the iOS app.');
-  await NativePurchases.restorePurchases();
-  const { purchases } = await NativePurchases.getPurchases({ onlyCurrentEntitlements: true });
-  for (const p of purchases) await reportTransaction(p);
-  return purchases.length;
+  const P = await rcReady();
+  const res = await P.restorePurchases();
+  applyCustomerInfo(res && res.customerInfo);
+  return _rcActive ? 1 : 0;
 }
 
 async function presentOfferCodeSheet() {
-  const NativePurchases = getNativePurchases();
-  if (!NativePurchases) throw new Error('Offer codes are only redeemable in the iOS app.');
-  await NativePurchases.presentOfferCodeRedeemSheet();
+  const P = await rcReady();
+  await P.presentCodeRedemptionSheet();
 }
 
 async function manageSubscription() {
-  const NativePurchases = getNativePurchases();
-  if (!NativePurchases) return;
-  await NativePurchases.manageSubscriptions();
+  if (!getPurchasesPlugin()) return;
+  window.open('https://apps.apple.com/account/subscriptions', '_blank');
 }
 
-// Live prices from the App Store, falling back to the static text already
-// in the paywall markup if unavailable (web, offline, or products not
-// approved/live yet) - never leaves the paywall blank.
+// Live prices from the App Store via RevenueCat, falling back to the static
+// text already in the paywall markup (web, offline, products not live yet).
 async function loadPaywallPrices() {
-  const NativePurchases = getNativePurchases();
-  if (!NativePurchases) return;
+  if (!getPurchasesPlugin()) return;
   try {
-    const { products } = await NativePurchases.getProducts({
-      productIdentifiers: [IAP_PRODUCTS.monthly, IAP_PRODUCTS.yearly],
-      productType: 'subs',
-    });
-    // StoreKit lists the intro offer whether or not this Apple ID already
-    // used it, so skip the trial copy on devices that have subscribed
-    // before (Apple's own purchase sheet stays the final word either way).
-    const subscribedBefore = localStorage.getItem(KEYS.premium) !== null;
-    products.forEach((p) => {
-      const priceEl = document.querySelector(`[data-price="${p.identifier}"]`);
-      const subEl   = document.querySelector(`[data-price-sub="${p.identifier}"]`);
-      const unit    = p.identifier === IAP_PRODUCTS.yearly ? 'year' : 'month';
-      const trial   = subscribedBefore ? null : freeTrialFromProduct(p);
-      if (trial) paywallTrialInfo[p.identifier] = { ...trial, priceString: p.priceString, unit };
-      else delete paywallTrialInfo[p.identifier];
-      if (priceEl) priceEl.textContent = p.priceString;
-      if (subEl) {
-        subEl.textContent = trial
-          ? `${trial.length} free, then ${p.priceString} / ${unit}`
-          : (unit === 'year' ? `${p.priceString} / year` : 'Billed monthly');
+    const P = await rcReady();
+    const offering = await getCurrentOffering();
+    const monthly  = findPackage(offering, IAP_PRODUCTS.monthly);
+    const lifetime = findPackage(offering, IAP_PRODUCTS.lifetime);
+    if (lifetime) {
+      const priceEl = document.querySelector(`[data-price="${IAP_PRODUCTS.lifetime}"]`);
+      if (priceEl) priceEl.textContent = lifetime.product.priceString;
+      paywallPriceInfo[IAP_PRODUCTS.lifetime] = { priceString: lifetime.product.priceString };
+    }
+    if (monthly) {
+      const p = monthly.product;
+      let trial = null;
+      const intro = p.introPrice;
+      if (intro && Number(intro.price) === 0) {
+        let eligible = true;
+        try {
+          const elig = await P.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: [p.identifier] });
+          const st = elig && elig[p.identifier] ? elig[p.identifier].status : null;
+          eligible = st !== 1; // 1 = INELIGIBLE (0 unknown, 2 eligible, 3 no intro)
+        } catch (e) {}
+        if (eligible) trial = introLength(intro);
       }
-    });
-  } catch(e) { console.warn('loadPaywallPrices failed:', e.message); }
+      paywallPriceInfo[IAP_PRODUCTS.monthly] = { priceString: p.priceString, trial };
+      const priceEl = document.querySelector(`[data-price="${IAP_PRODUCTS.monthly}"]`);
+      const subEl   = document.querySelector(`[data-price-sub="${IAP_PRODUCTS.monthly}"]`);
+      if (priceEl) priceEl.textContent = p.priceString;
+      if (subEl) subEl.textContent = trial ? `${trial.length} free, then ${p.priceString} / month` : 'Billed monthly, cancel anytime';
+    }
+  } catch (e) { console.warn('loadPaywallPrices failed:', e.message); }
 }
 
-// Free-trial intro offers per product id, filled by loadPaywallPrices():
-// { label: 'week', length: '1 week' }
-const paywallTrialInfo = {};
+// Prices and free-trial info per product id, filled by loadPaywallPrices().
+// Static defaults so the paywall reads right before the store answers.
+const paywallPriceInfo = {
+  winlife_pro_monthly:  { priceString: '€3.99', trial: { label: 'week', length: '1 week' } },
+  winlife_pro_lifetime: { priceString: '€29.99' },
+};
 
-// Returns { label, length } for a free-trial intro offer, else null.
-// paymentMode 0 = free trial (StoreKit SKProductDiscount convention).
-function freeTrialFromProduct(p) {
-  const intro = p && p.introductoryPrice;
-  if (!intro || intro.paymentMode !== 0) return null;
-  const per = intro.subscriptionPeriod || {};
-  const unitName = per.unitString || ['day', 'week', 'month', 'year'][per.unit] || 'day';
-  const count = (per.numberOfUnits || 1) * (intro.numberOfPeriods || 1);
+// RevenueCat introPrice -> { label, length }, e.g. { 'week', '1 week' }.
+function introLength(intro) {
+  const unit = String(intro.periodUnit || 'DAY').toLowerCase();
+  const count = (intro.periodNumberOfUnits || 1) * (intro.cycles || 1);
   return {
-    label: count === 1 ? unitName : `${count} ${unitName}s`,
-    length: count === 1 ? `1 ${unitName}` : `${count} ${unitName}s`,
+    label: count === 1 ? unit : `${count} ${unit}s`,
+    length: count === 1 ? `1 ${unit}` : `${count} ${unit}s`,
   };
 }
 
@@ -3325,9 +3452,13 @@ function showLevelUp(level) {
   }
   rows.sort((a, b) => b.n - a.n);
   const moved = document.getElementById('levelupMoved');
-  moved.innerHTML = rows.length ? `
+  // Vision from onboarding (Future Authoring) as a reminder of the why.
+  const lvSetup = JSON.parse(localStorage.getItem(KEYS.setup) || 'null');
+  const lvPhrases = lvSetup && lvSetup.vision ? Object.values(lvSetup.vision).flat() : [];
+  const lvVision = lvPhrases.length ? `<span class="levelup-vision">&ldquo;${escHtml(lvPhrases[(level - 1) % lvPhrases.length])}&rdquo;</span>` : '';
+  moved.innerHTML = lvVision + (rows.length ? `
     <span class="levelup-moved-title">${since ? `What moved you forward since level ${level - 1}` : 'What moved you forward lately'}</span>
-    <div class="levelup-moved-grid">${rows.slice(0, 3).map(r => `<span>${escHtml(r.label)}</span><span>${escHtml(r.detail)}</span>`).join('')}</div>` : '';
+    <div class="levelup-moved-grid">${rows.slice(0, 3).map(r => `<span>${escHtml(r.label)}</span><span>${escHtml(r.detail)}</span>`).join('')}</div>` : '');
 
   const need = xpLogic.xpForLevel(player.level);
   document.getElementById('levelupNextLabel').textContent = `Next: level ${player.level + 1}`;
@@ -4243,36 +4374,171 @@ function getHabitDefs() { return getDefinitions().habits; }
    Gates init() - only shows if no lifeRPG_setup in localStorage.
    FUTURE: edit mode re-opens specific screens
    ================================================================ */
+/* ================================================================
+   ONBOARDING (v2) - Future Authoring flow before the hard paywall
+   Name -> areas -> vision (life going right) -> the life to avoid ->
+   goals -> daily habits linked to goals -> check-in time + pledge ->
+   "building" -> reveal of the user's own system -> finish() (paywall).
+   Suggestions make typing optional on every screen.
+   ================================================================ */
+const OB_SUGGEST = {
+  Mind: {
+    vision: ['I read every day and remember it', 'I feel calm, focused and in control', 'I learned a new skill or language', 'My head is clear, not busy'],
+    goals: [
+      { label: 'Read 24 books', habits: ['Read 20 pages', 'No phone first hour'] },
+      { label: 'Meditate 100 days', habits: ['Meditate 10 min'] },
+      { label: 'Learn a language', habits: ['Practice 15 min'] },
+      { label: 'Journal every evening', habits: ['Journal 5 min'] },
+    ],
+    habits: ['Read 20 pages', 'Meditate 10 min', 'Journal 5 min'],
+  },
+  Body: {
+    vision: ["I'm fit, strong and full of energy", 'I sleep well and wake up rested', 'I eat well without thinking about it', "I ran a race I'm proud of"],
+    goals: [
+      { label: 'Run a half marathon', habits: ['Run or walk 30 min', 'Stretch 10 min'] },
+      { label: 'Lose 8 kg', habits: ['Track meals', 'No sugar after dinner'] },
+      { label: 'Work out 3x a week', habits: ['Workout'] },
+      { label: 'Sleep 7+ hours', habits: ['In bed by 23:00', 'No screens after 22:30'] },
+    ],
+    habits: ['Workout', 'Walk 8,000 steps', 'Drink 2 L water'],
+  },
+  Business: {
+    vision: ["I earn more doing work I'm proud of", 'I built something of my own', 'Clients come to me', 'I have time and money freedom'],
+    goals: [
+      { label: 'Land 3 paying clients', habits: ['Deep work 90 min', 'Reach out to 2 people'] },
+      { label: 'Launch my side project', habits: ['Ship one thing', 'Deep work 90 min'] },
+      { label: 'Post 100 times', habits: ['Post one piece of content'] },
+      { label: 'Save 10,000 EUR', habits: ['Track spending'] },
+    ],
+    habits: ['Deep work 90 min', 'Ship one thing', 'Post one piece of content'],
+  },
+  Relationships: {
+    vision: ["I'm present with the people I love", 'I have close friends I see often', 'My partner and I are a real team', 'My family can count on me'],
+    goals: [
+      { label: 'Weekly date night', habits: ['Phone away at dinner'] },
+      { label: 'Call family every week', habits: ['Message someone you love'] },
+      { label: 'Make 2 new close friends', habits: ['Reach out to a friend'] },
+    ],
+    habits: ['Message someone you love', 'Phone away at dinner'],
+  },
+  _default: {
+    vision: ["I'm proud of where I am", 'I kept the promises I made to myself'],
+    goals: [],
+    habits: ['Work on it 20 min'],
+  },
+};
+// Output habits (ship / post / create) earn 15 XP and live in the content section.
+const OB_OUTPUT_HABITS = new Set(['Ship one thing', 'Post one piece of content']);
+const OB_SHADOW = ['Same job, same excuses', 'Out of shape and tired', 'Still planning, never starting', 'Scrolling instead of living', 'Money stress every month', 'Drifting from the people I love', 'Wasted potential'];
+const OB_TIMES = [
+  { label: 'Morning 8:00', hour: 8, minute: 0 },
+  { label: 'Noon 12:00', hour: 12, minute: 0 },
+  { label: 'Evening 20:00', hour: 20, minute: 0 },
+  { label: 'Late 21:30', hour: 21, minute: 30 },
+  { label: 'No reminder', hour: null, minute: null },
+];
+const OB_FLOW = ['obName', 'obDomainsScreen', 'obVision', 'obShadow', 'obGoalsScreen', 'obHabits', 'obCommit', 'obBuilding', 'obReveal'];
+
 function runOnboarding(onComplete) {
   const overlay = document.getElementById('onboardingOverlay');
   overlay.classList.remove('hidden');
 
-  let playerName    = '';
-  let referralCode  = '';
-  let routineHabits = [];
-  let outputHabits  = [];
+  let playerName   = '';
+  let referralCode = '';
   let selectedDomains = [];
-  let missionsByDomain = {}; // { domainName: [{ label }] }
+  const visionPicks = {};      // domain -> [phrases], suggestions and own
+  const shadowPicks = [];      // phrases
+  const goalsByDomain = {};    // domain -> [goal labels]
+  const habitsByGoal = {};     // goalKey ("domain::label" or "domain::") -> [habit labels]
+  let reminderChoice = OB_TIMES[2];
+  let current = 'obName';
+  const history = [];
 
-  // -- Helpers --------------------------------------------------
-  function showScreen(id) {
-    // Scope to the onboarding overlay only - the paywall reuses .ob-screen
-    // and must keep its own .active class (otherwise it opens blank).
+  const sugg = (d) => OB_SUGGEST[d] || OB_SUGGEST._default;
+  const colKeyOf = (d) => d.toLowerCase().replace(/[^a-z0-9]/g, '_');
+  const toggleIn = (arr, v) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); };
+
+  // -- Navigation ---------------------------------------------------
+  const backBtn = document.getElementById('obBack');
+  const progressFill = document.getElementById('obProgressFill');
+  const renderers = {};
+
+  function showScreen(id, isBack) {
+    if (!isBack && current && current !== id) history.push(current);
+    current = id;
+    // Scope to the onboarding overlay only - the paywall reuses .ob-screen.
     overlay.querySelectorAll('.ob-screen').forEach(s => s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
+    const idx = OB_FLOW.indexOf(id);
+    progressFill.style.width = `${Math.round((idx / (OB_FLOW.length - 1)) * 100)}%`;
+    backBtn.style.visibility = (idx >= 1 && idx <= 6) ? 'visible' : 'hidden';
+    if (renderers[id]) renderers[id]();
+    overlay.scrollTop = 0;
     window.scrollTo(0, 0);
+    if (window.track) window.track('onboarding_step', { step: id });
+  }
+  backBtn.addEventListener('click', () => { if (history.length) showScreen(history.pop(), true); });
+
+  // Chip helpers. Each chip toggles a label in an array.
+  function chipRow(labels, arr, onChange) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ob-chips';
+    labels.forEach(label => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ob-domain-chip ob-chip' + (arr.includes(label) ? ' selected' : '');
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        const ok = onChange ? onChange(label, !arr.includes(label)) : true;
+        if (ok === false) return;
+        toggleIn(arr, label);
+        b.classList.toggle('selected', arr.includes(label));
+      });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  function ownRow(placeholder, onAdd) {
+    const row = document.createElement('div');
+    row.className = 'ob-own-row';
+    const inp = document.createElement('input');
+    inp.className = 'ob-input ob-input-sm';
+    inp.placeholder = placeholder;
+    inp.maxLength = 60;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ob-add-btn';
+    btn.textContent = '+ Add';
+    const add = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } inp.value = ''; onAdd(v); };
+    btn.addEventListener('click', add);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+    inp._addFn = add;
+    row.appendChild(inp); row.appendChild(btn);
+    return row;
+  }
+  function group(title, sub) {
+    const g = document.createElement('div');
+    g.className = 'ob-group';
+    const l = document.createElement('div');
+    l.className = 'ob-group-label';
+    l.textContent = title;
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; l.appendChild(s); }
+    g.appendChild(l);
+    return g;
+  }
+  // Typed-but-not-added text on the current screen still counts.
+  function flushOwnInputs(screenId) {
+    document.getElementById(screenId).querySelectorAll('.ob-own-row input').forEach(inp => {
+      if (inp.value.trim() && inp._addFn) inp._addFn();
+    });
   }
 
-  // renderList() and slugify() are shared top-level helpers (see near getDefinitions)
-
-  // -- Screen 1: Name -------------------------------------------
+  // -- Screen 1: Name -------------------------------------------------
   const nameInput     = document.getElementById('obNameInput');
   const referralInput = document.getElementById('obReferralInput');
   const nameNext      = document.getElementById('obNameNext');
-
   nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') nameNext.click(); });
 
-  // Import from onboarding welcome screen
   const obOnboardImport = document.getElementById('obOnboardImport');
   if (obOnboardImport) {
     obOnboardImport.addEventListener('change', (e) => {
@@ -4294,77 +4560,21 @@ function runOnboarding(onComplete) {
     });
   }
   nameNext.addEventListener('click', () => {
-    try {
-      const val = nameInput.value.trim();
-      if (!val) { nameInput.focus(); return; }
-      playerName = val;
-      // Lowercase, no validation against referral_partners here on purpose -
-      // an invalid/mistyped code just won't match anything at payout-reconciliation
-      // time server-side. Keeps onboarding free of a network round-trip.
-      referralCode = referralInput.value.trim().toLowerCase();
-      showScreen('obDomainsScreen');
-    } catch(e) {
-      alert('Error: ' + e.message + '\n' + e.stack);
-    }
+    const val = nameInput.value.trim();
+    if (!val) { nameInput.focus(); return; }
+    playerName = val;
+    // Lowercase, not validated here on purpose - an invalid code just won't
+    // match anything at payout-reconciliation time server-side.
+    referralCode = referralInput.value.trim().toLowerCase();
+    nameInput.blur();
+    showScreen('obDomainsScreen');
   });
 
-  // -- Screen 2: Domains of Mastery ------------------------------
-  const domainsEl        = document.getElementById('obDomains');
-  const customBtn        = document.getElementById('obDomainCustomBtn');
-  const customInput      = document.getElementById('obCustomDomainInput');
-  const domainsNext      = document.getElementById('obDomainsNext');
-  const domainsSkip      = document.getElementById('obDomainsSkip');
-  const missionColsEl    = document.getElementById('obMissionColumns');
-
-  function renderMissionCols() {
-    missionColsEl.innerHTML = '';
-    selectedDomains.forEach(domain => {
-      if (!missionsByDomain[domain]) missionsByDomain[domain] = [];
-      const colEl = document.createElement('div');
-      colEl.className = 'ob-mission-col';
-      colEl.innerHTML = `<div class="ob-mission-col-header">${domain}</div>`;
-
-      // Add row
-      const addRow = document.createElement('div');
-      addRow.className = 'ob-mission-add-row';
-      const inp = document.createElement('input');
-      inp.className = 'ob-input ob-input-sm';
-      inp.placeholder = 'Goal name';
-      inp.maxLength = 60;
-      const addBtn = document.createElement('button');
-      addBtn.className = 'ob-add-btn';
-      addBtn.textContent = '+ Add';
-      addRow.appendChild(inp); addRow.appendChild(addBtn);
-      colEl.appendChild(addRow);
-
-      // List
-      const listEl = document.createElement('div');
-      listEl.className = 'ob-list';
-      colEl.appendChild(listEl);
-
-      function refreshColList() {
-        renderList(listEl, missionsByDomain[domain].map(l => ({ label: l })), (i) => {
-          missionsByDomain[domain].splice(i, 1); refreshColList();
-        });
-      }
-
-      function addMission() {
-        const val = inp.value.trim();
-        if (!val) { inp.focus(); return; }
-        missionsByDomain[domain].push(val);
-        inp.value = '';
-        inp.focus();
-        refreshColList();
-      }
-
-      inp._addFn = addMission;
-
-      addBtn.addEventListener('click', addMission);
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') addMission(); });
-      refreshColList();
-      missionColsEl.appendChild(colEl);
-    });
-  }
+  // -- Screen 2: Areas -------------------------------------------------
+  const domainsEl   = document.getElementById('obDomains');
+  const customBtn   = document.getElementById('obDomainCustomBtn');
+  const customInput = document.getElementById('obCustomDomainInput');
+  const domainsErr  = document.getElementById('obDomainsError');
 
   domainsEl.querySelectorAll('.ob-domain-chip:not(.ob-domain-custom)').forEach(chip => {
     chip.addEventListener('click', () => {
@@ -4376,183 +4586,272 @@ function runOnboarding(onComplete) {
         chip.classList.add('selected');
         selectedDomains.push(domain);
       }
-      renderMissionCols();
+      domainsErr.textContent = '';
     });
   });
-
   customBtn.addEventListener('click', () => {
     customInput.style.display = customInput.style.display === 'none' ? 'block' : 'none';
     if (customInput.style.display === 'block') customInput.focus();
   });
+  function addCustomDomain() {
+    const val = customInput.value.trim();
+    if (!val || selectedDomains.includes(val) || selectedDomains.length >= 4) return;
+    selectedDomains.push(val);
+    const chip = document.createElement('button');
+    chip.className = 'ob-domain-chip selected';
+    chip.dataset.domain = val;
+    chip.textContent = val;
+    chip.addEventListener('click', () => {
+      selectedDomains = selectedDomains.filter(d => d !== val);
+      chip.remove();
+    });
+    domainsEl.insertBefore(chip, customBtn);
+    customInput.value = '';
+    customInput.style.display = 'none';
+    domainsErr.textContent = '';
+  }
+  customInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addCustomDomain(); });
+  document.getElementById('obDomainsNext').addEventListener('click', () => {
+    if (customInput.value.trim()) addCustomDomain();
+    if (!selectedDomains.length) { domainsErr.textContent = 'Pick at least one area.'; return; }
+    showScreen('obVision');
+  });
 
-  customInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      const val = customInput.value.trim();
-      if (!val || selectedDomains.includes(val) || selectedDomains.length >= 4) return;
-      selectedDomains.push(val);
-      // Add chip
-      const chip = document.createElement('button');
-      chip.className = 'ob-domain-chip selected';
-      chip.dataset.domain = val;
-      chip.textContent = val;
-      chip.addEventListener('click', () => {
-        chip.classList.remove('selected');
-        selectedDomains = selectedDomains.filter(d => d !== val);
-        chip.remove();
-        renderMissionCols();
+  // -- Screen 3: Vision -------------------------------------------------
+  renderers.obVision = () => {
+    const list = document.getElementById('obVisionList');
+    list.innerHTML = '';
+    selectedDomains.forEach(d => {
+      if (!visionPicks[d]) visionPicks[d] = [];
+      const g = group(d);
+      const labels = [...sugg(d).vision, ...visionPicks[d].filter(v => !sugg(d).vision.includes(v))];
+      g.appendChild(chipRow(labels, visionPicks[d]));
+      g.appendChild(ownRow('In my own words...', (v) => { if (!visionPicks[d].includes(v)) visionPicks[d].push(v); renderers.obVision(); }));
+      list.appendChild(g);
+    });
+  };
+  document.getElementById('obVisionNext').addEventListener('click', () => { flushOwnInputs('obVision'); showScreen('obShadow'); });
+
+  // -- Screen 4: The life to avoid ---------------------------------------
+  renderers.obShadow = () => {
+    const list = document.getElementById('obShadowList');
+    list.innerHTML = '';
+    const g = group('');
+    g.firstChild.remove();
+    g.appendChild(chipRow([...OB_SHADOW, ...shadowPicks.filter(v => !OB_SHADOW.includes(v))], shadowPicks));
+    g.appendChild(ownRow('Something else...', (v) => { if (!shadowPicks.includes(v)) shadowPicks.push(v); renderers.obShadow(); }));
+    list.appendChild(g);
+  };
+  document.getElementById('obShadowNext').addEventListener('click', () => { flushOwnInputs('obShadow'); showScreen('obGoalsScreen'); });
+
+  // -- Screen 5: Goals ----------------------------------------------------
+  renderers.obGoalsScreen = () => {
+    const list = document.getElementById('obGoalsList');
+    list.innerHTML = '';
+    selectedDomains.forEach(d => {
+      if (!goalsByDomain[d]) goalsByDomain[d] = [];
+      const suggested = sugg(d).goals.map(x => x.label);
+      const g = group(d);
+      const labels = [...suggested, ...goalsByDomain[d].filter(v => !suggested.includes(v))];
+      if (labels.length) g.appendChild(chipRow(labels, goalsByDomain[d]));
+      g.appendChild(ownRow('Your own goal...', (v) => { if (!goalsByDomain[d].includes(v)) goalsByDomain[d].push(v); renderers.obGoalsScreen(); }));
+      list.appendChild(g);
+    });
+  };
+  document.getElementById('obGoalsNext').addEventListener('click', () => { flushOwnInputs('obGoalsScreen'); showScreen('obHabits'); });
+
+  // -- Screen 6: Habits per goal -----------------------------------------------
+  const habitsErr = document.getElementById('obHabitsError');
+  function habitTotal() {
+    const seen = new Set();
+    Object.values(habitsByGoal).forEach(arr => arr.forEach(l => seen.add(l.toLowerCase())));
+    return seen.size;
+  }
+  function canAddHabit(label) {
+    const already = Object.values(habitsByGoal).some(arr => arr.some(l => l.toLowerCase() === label.toLowerCase()));
+    if (already || isPremiumUser() || habitTotal() < FREE_HABIT_LIMIT) { habitsErr.textContent = ''; return true; }
+    habitsErr.textContent = `Start with up to ${FREE_HABIT_LIMIT} habits. You can add more later.`;
+    return false;
+  }
+  renderers.obHabits = () => {
+    const list = document.getElementById('obHabitsList');
+    list.innerHTML = '';
+    selectedDomains.forEach(d => {
+      const goals = goalsByDomain[d] || [];
+      const targets = goals.length ? goals : [null];
+      targets.forEach(goal => {
+        const key = `${d}::${goal || ''}`;
+        if (!habitsByGoal[key]) habitsByGoal[key] = [];
+        const sg = goal ? sugg(d).goals.find(x => x.label === goal) : null;
+        const suggested = sg ? sg.habits : sugg(d).habits;
+        const g = group(goal || d, goal ? d : 'For this area');
+        const labels = [...suggested, ...habitsByGoal[key].filter(v => !suggested.includes(v))];
+        g.appendChild(chipRow(labels, habitsByGoal[key], (label, adding) => adding ? canAddHabit(label) : true));
+        g.appendChild(ownRow('Your own habit...', (v) => {
+          if (habitsByGoal[key].includes(v) || !canAddHabit(v)) return;
+          habitsByGoal[key].push(v);
+          renderers.obHabits();
+        }));
+        list.appendChild(g);
       });
-      domainsEl.insertBefore(chip, customBtn);
-      customInput.value = '';
-      customInput.style.display = 'none';
-      renderMissionCols();
+    });
+  };
+  document.getElementById('obHabitsNext').addEventListener('click', () => { flushOwnInputs('obHabits'); showScreen('obCommit'); });
+
+  // -- Screen 7: Check-in time + pledge --------------------------------------------
+  const holdBtn = document.getElementById('obHoldBtn');
+  const holdLabel = document.getElementById('obHoldLabel');
+  let holdTimer = null;
+  let committed = false;
+  renderers.obCommit = () => {
+    const chips = document.getElementById('obTimeChips');
+    chips.innerHTML = '';
+    OB_TIMES.forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ob-domain-chip' + (t === reminderChoice ? ' selected' : '');
+      b.textContent = t.label;
+      b.addEventListener('click', () => { reminderChoice = t; renderers.obCommit(); });
+      chips.appendChild(b);
+    });
+    const first = selectedDomains.length ? (visionPicks[selectedDomains[0]] || [])[0] : null;
+    document.getElementById('obPledgeText').textContent = first
+      ? `I, ${playerName}, will show up every day for the life I described: "${first}".`
+      : `I, ${playerName}, will show up every day for the life I want.`;
+    committed = false;
+    holdBtn.classList.remove('holding', 'done');
+    holdLabel.textContent = 'Hold to commit';
+  };
+  function startHold(e) {
+    if (committed) return;
+    e.preventDefault();
+    holdBtn.classList.add('holding');
+    holdTimer = setTimeout(onCommitted, 1300);
+  }
+  function cancelHold() {
+    if (committed) return;
+    clearTimeout(holdTimer);
+    holdBtn.classList.remove('holding');
+  }
+  async function onCommitted() {
+    committed = true;
+    holdBtn.classList.remove('holding');
+    holdBtn.classList.add('done');
+    holdLabel.textContent = 'Committed';
+    if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+    const t = reminderChoice;
+    if (t.hour === null) {
+      saveReminderState({ ...REMINDER_DEFAULT, enabled: false });
+    } else if (isNativeApp()) {
+      let ok = false;
+      try { ok = await scheduleDailyReminder(t.hour, t.minute); } catch (e) {}
+      saveReminderState({ enabled: ok, hour: t.hour, minute: t.minute });
+    } else {
+      saveReminderState({ enabled: true, hour: t.hour, minute: t.minute });
     }
-  });
+    setTimeout(() => showScreen('obBuilding'), 450);
+  }
+  holdBtn.addEventListener('pointerdown', startHold);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => holdBtn.addEventListener(ev, cancelHold));
+  holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  domainsNext.addEventListener('click', () => {
-    renderMissionCols(); // defensive re-render in case columns are stale/empty
-    // No domain picked -> the goals screen would be empty, so skip it
-    showScreen(selectedDomains.length ? 'obGoalsScreen' : 'obOutput');
-  });
-  domainsSkip.addEventListener('click', () => {
-    selectedDomains = [];
-    renderMissionCols();
-    showScreen('obOutput');
-  });
-
-  // -- Screen 3: Goals per Domain --------------------------------
-  const goalsNext = document.getElementById('obGoalsNext');
-  const goalsSkip = document.getElementById('obGoalsSkip');
-
-  goalsNext.addEventListener('click', () => showScreen('obOutput'));
-  goalsSkip.addEventListener('click', () => showScreen('obOutput'));
-
-  // -- Screen 4: Content Output -----------------------------------
-  const outputGate    = document.getElementById('obOutputGate');
-  const outputItems   = document.getElementById('obOutputItems');
-  const outputYesBtn  = document.getElementById('obOutputYesBtn');
-  const outputNoBtn   = document.getElementById('obOutputNoBtn');
-  const oLabelInput   = document.getElementById('obOutputLabel');
-  const oSubInput     = document.getElementById('obOutputSub');
-  const oAddBtn       = document.getElementById('obOutputAdd');
-  const oError        = document.getElementById('obOutputError');
-  const obOList       = document.getElementById('obOutputList');
-  const oNext         = document.getElementById('obOutputNext');
-  const oSkip         = document.getElementById('obOutputSkip');
-
-  function refreshOutputList() {
-    renderList(obOList, outputHabits, (i) => { outputHabits.splice(i, 1); refreshOutputList(); });
+  // -- Build the setup from the answers ----------------------------------------------
+  function buildSetup() {
+    const columns = selectedDomains.map(d => ({ key: colKeyOf(d), label: d }));
+    const missions = [];
+    const goalIdByKey = {};
+    selectedDomains.forEach(d => {
+      (goalsByDomain[d] || []).forEach((label, i) => {
+        const id = `${colKeyOf(d)}_${i}`;
+        missions.push({ id, label, column: colKeyOf(d), xp: 500 });
+        goalIdByKey[`${d}::${label}`] = id;
+      });
+    });
+    const habitsOut = [];
+    const usedIds = [];
+    const seen = new Set();
+    selectedDomains.forEach(d => {
+      const goals = (goalsByDomain[d] || []).length ? goalsByDomain[d] : [null];
+      goals.forEach(goal => {
+        const key = `${d}::${goal || ''}`;
+        (habitsByGoal[key] || []).forEach(label => {
+          if (seen.has(label.toLowerCase())) return;
+          seen.add(label.toLowerCase());
+          const isOutput = OB_OUTPUT_HABITS.has(label);
+          const id = slugify(label, usedIds);
+          usedIds.push(id);
+          const h = { id, label, sub: '', section: isOutput ? 'content' : 'routines', xp: isOutput ? 15 : 10, area: colKeyOf(d) };
+          if (goal && goalIdByKey[key]) h.goalId = goalIdByKey[key];
+          habitsOut.push(h);
+        });
+      });
+    });
+    const vision = {};
+    selectedDomains.forEach(d => { if ((visionPicks[d] || []).length) vision[d] = visionPicks[d].slice(); });
+    // paywallRequired: new 2.0 setups get the hard paywall (native only);
+    // setups made before 2.0 never have it, so those users stay free.
+    return { name: playerName, habits: habitsOut, missions, columns, vision, antiVision: shadowPicks.slice(), paywallRequired: true };
   }
 
-  function addOutput() {
-    const label = oLabelInput.value.trim();
-    if (!label) { oLabelInput.focus(); return; }
-    if (!isPremiumUser() && routineHabits.length + outputHabits.length >= FREE_HABIT_LIMIT) {
-      oError.textContent = `Free plan is limited to ${FREE_HABIT_LIMIT} habits total — upgrade to WinLife Pro for unlimited habits.`;
-      return;
+  // -- Screen 8: Building ----------------------------------------------------
+  renderers.obBuilding = () => {
+    const s = buildSetup();
+    const linked = s.habits.filter(h => h.goalId).length;
+    const items = [
+      'Your vision',
+      `${s.missions.length} ${s.missions.length === 1 ? 'goal' : 'goals'} for this year`,
+      `${s.habits.length} daily ${s.habits.length === 1 ? 'habit' : 'habits'}${linked ? `, ${linked} linked to goals` : ''}`,
+      reminderChoice.hour === null ? 'Your daily check-in' : `Your check-in at ${pad2(reminderChoice.hour)}:${pad2(reminderChoice.minute)}`,
+    ];
+    const list = document.getElementById('obBuildList');
+    list.innerHTML = items.map(t => `<div class="ob-build-item"><span class="ob-build-check">&#10003;</span><span>${escHtml(t)}</span></div>`).join('');
+    const rows = [...list.children];
+    rows.forEach((r, i) => {
+      setTimeout(() => r.classList.add('show'), 200 + i * 650);
+      setTimeout(() => r.classList.add('done'), 550 + i * 650);
+    });
+    setTimeout(() => { if (current === 'obBuilding') showScreen('obReveal'); }, 600 + rows.length * 650 + 500);
+  };
+
+  // -- Screen 9: Reveal ------------------------------------------------------
+  renderers.obReveal = () => {
+    const s = buildSetup();
+    document.getElementById('obRevealEyebrow').textContent = `${playerName}'s system`;
+    const phrases = [];
+    selectedDomains.forEach(d => (visionPicks[d] || []).forEach(p => phrases.push(p)));
+    document.getElementById('obRevealQuote').textContent = phrases.length ? phrases.slice(0, 3).join('. ') + '.' : '';
+    const colLabel = Object.fromEntries(s.columns.map(c => [c.key, c.label]));
+    const cards = s.missions.map(m => {
+      const hs = s.habits.filter(h => h.goalId === m.id);
+      return `<div class="ob-reveal-goal"><div class="ob-reveal-goal-head"><span>${escHtml(m.label)}</span><span>${escHtml(colLabel[m.column] || '')}</span></div>${hs.map(h => `<div class="ob-reveal-habit">&rarr; ${escHtml(h.label)} daily</div>`).join('')}</div>`;
+    });
+    const loose = s.habits.filter(h => !h.goalId);
+    if (loose.length) {
+      cards.push(`<div class="ob-reveal-goal"><div class="ob-reveal-goal-head"><span>Every day</span><span></span></div>${loose.map(h => `<div class="ob-reveal-habit">&rarr; ${escHtml(h.label)}</div>`).join('')}</div>`);
     }
-    oError.textContent = '';
-    const sub  = oSubInput.value.trim();
-    const ids  = outputHabits.map(h => h.id);
-    outputHabits.push({ id: slugify(label, ids), label, sub, section: 'content', xp: 15 });
-    oLabelInput.value = ''; oSubInput.value = '';
-    oLabelInput.focus();
-    refreshOutputList();
-  }
-
-  outputYesBtn.addEventListener('click', () => {
-    outputGate.style.display = 'none';
-    outputItems.style.display = 'block';
-    oLabelInput.focus();
-  });
-  outputNoBtn.addEventListener('click', () => {
-    outputHabits = [];
-    showScreen('obRoutines');
-  });
-
-  oAddBtn.addEventListener('click', addOutput);
-  oLabelInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') oAddBtn.click(); });
-  oNext.addEventListener('click', () => showScreen('obRoutines'));
-  oSkip.addEventListener('click', () => showScreen('obRoutines'));
-
-  // -- Screen 5: Daily Routines -------------------------------------
-  const rLabelInput  = document.getElementById('obRoutineLabel');
-  const rSubInput    = document.getElementById('obRoutineSub');
-  const rAddBtn      = document.getElementById('obRoutineAdd');
-  const rError       = document.getElementById('obRoutineError');
-  const obRList      = document.getElementById('obRoutineList');
-  const rNext        = document.getElementById('obRoutinesNext');
-  const rSkip        = document.getElementById('obRoutinesSkip');
-
-  function refreshRoutineList() {
-    renderList(obRList, routineHabits, (i) => { routineHabits.splice(i, 1); refreshRoutineList(); });
-  }
-
-  function addRoutine() {
-    const label = rLabelInput.value.trim();
-    if (!label) { rLabelInput.focus(); return; }
-    if (!isPremiumUser() && routineHabits.length + outputHabits.length >= FREE_HABIT_LIMIT) {
-      rError.textContent = `Free plan is limited to ${FREE_HABIT_LIMIT} habits total — upgrade to WinLife Pro for unlimited habits.`;
-      return;
-    }
-    rError.textContent = '';
-    const sub  = rSubInput.value.trim();
-    const ids  = routineHabits.map(h => h.id);
-    routineHabits.push({ id: slugify(label, ids), label, sub, section: 'routines', xp: 10 });
-    rLabelInput.value = ''; rSubInput.value = '';
-    rLabelInput.focus();
-    refreshRoutineList();
-  }
-
-  rAddBtn.addEventListener('click', addRoutine);
-  rLabelInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') rAddBtn.click(); });
-  rNext.addEventListener('click', finish);
-  rSkip.addEventListener('click', finish);
+    document.getElementById('obRevealGoals').innerHTML = cards.join('');
+  };
+  document.getElementById('obRevealNext').addEventListener('click', finish);
 
   function finish() {
-    // Auto-add anything still typed but not yet added
-    if (rLabelInput.value.trim()) addRoutine();
-    if (oLabelInput.value.trim()) addOutput();
-    // Auto-add any unsubmitted mission inputs
-    document.querySelectorAll('.ob-mission-add-row input').forEach(inp => {
-      if (inp.value.trim() && inp._addFn) inp._addFn();
-    });
-
-    // Build habits array
-    const allHabits = [...routineHabits, ...outputHabits];
-
-    // Build missions array
-    const allMissions = [];
-    selectedDomains.forEach(domain => {
-      const colKey = domain.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      (missionsByDomain[domain] || []).forEach((label, i) => {
-        allMissions.push({ id: `${colKey}_${i}`, label, column: colKey, xp: 500 });
-      });
-    });
-
-    // Build columns array
-    const columns = selectedDomains.map(d => ({
-      key:   d.toLowerCase().replace(/[^a-z0-9]/g, '_'),
-      label: d,
-    }));
-
-    // Save setup
-    const setup = { name: playerName, habits: allHabits, missions: allMissions, columns };
+    const setup = buildSetup();
     localStorage.setItem(KEYS.setup, JSON.stringify(setup));
 
-    // Save player name
     const player = { level: 1, totalXP: 0, currentXP: 0, name: playerName };
     localStorage.setItem(KEYS.player, JSON.stringify(player));
 
-    // Save referral code (v1.3 partnership tracking) - set once here, never
-    // overwritten again. See KEYS.referral / sync.push() for how this reaches
-    // the saves table's referral_code_used/referred_at columns.
+    // Referral code (v1.3 partnership tracking) - set once here, never
+    // overwritten. See KEYS.referral / sync.push().
     if (referralCode) {
       localStorage.setItem(KEYS.referral, JSON.stringify({ code: referralCode, referredAt: new Date().toISOString() }));
     }
+    if (window.track) window.track('onboarding_done', { goals: setup.missions.length, habits: setup.habits.length });
 
     overlay.classList.add('hidden');
     onComplete();
   }
+
+  showScreen('obName', true);
 }
 
 
@@ -4865,16 +5164,31 @@ function init() {
   const paywallRestoreBtn  = document.getElementById('paywallRestoreBtn');
   const paywallCloseBtn    = document.getElementById('paywallCloseBtn');
   const paywallError       = document.getElementById('paywallError');
-  let paywallSelectedProduct = IAP_PRODUCTS.yearly; // pre-selected as the default plan
+  let paywallSelectedProduct = IAP_PRODUCTS.monthly; // pre-selected: the plan with the free week
+  let paywallHard = false; // hard paywall: no close button, stays until Pro is active
 
   // Button + note follow the selected plan: "Start free week" only when
-  // that plan currently has a free-trial intro offer (see loadPaywallPrices).
+  // Monthly currently has a free-trial intro offer (see loadPaywallPrices).
   function updatePaywallCta() {
-    const trial = paywallTrialInfo[paywallSelectedProduct];
-    const note  = document.getElementById('paywallTrialNote');
+    const info = paywallPriceInfo[paywallSelectedProduct] || {};
+    const note = document.getElementById('paywallTrialNote');
+    // Trial timeline (hard paywall, Monthly with a free week only)
+    const tl = document.getElementById('paywallTimeline');
+    const showTl = paywallHard && paywallSelectedProduct === IAP_PRODUCTS.monthly && info.trial;
+    tl.classList.toggle('show', !!showTl);
+    if (showTl) {
+      tl.innerHTML = `<div class="paywall-timeline-row"><b>Today</b><span>Full access to your system</span></div>`
+        + `<div class="paywall-timeline-row"><b>In ${escHtml(info.trial.length)}</b><span>${escHtml(info.priceString)} / month starts. Cancel before and you pay nothing.</span></div>`;
+    }
+    if (paywallSelectedProduct === IAP_PRODUCTS.lifetime) {
+      paywallSubscribeBtn.textContent = `Get lifetime \u00b7 ${info.priceString || ''}`.trim();
+      note.textContent = 'One payment. No subscription.';
+      return;
+    }
+    const trial = info.trial;
     paywallSubscribeBtn.textContent = trial ? `Start free ${trial.label}` : 'Continue';
     note.textContent = trial
-      ? `Free for ${trial.length}, then ${trial.priceString} / ${trial.unit}. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends and you won't be charged.`
+      ? `Free for ${trial.length}, then ${info.priceString} / month. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends and you won't be charged.`
       : '';
   }
 
@@ -4893,16 +5207,62 @@ function init() {
     });
   });
 
-  function openPaywall() {
+  function openPaywall(opts) {
+    paywallHard = !!(opts && opts.hard);
+    paywallCloseBtn.style.visibility = paywallHard ? 'hidden' : '';
+    // Hard paywall speaks to the system the user just built in onboarding.
+    const pwSetup = JSON.parse(localStorage.getItem(KEYS.setup) || 'null');
+    const pwTitle = document.getElementById('paywallTitle');
+    const pwLede = document.getElementById('paywallLede');
+    document.getElementById('paywallFeaturesHard').style.display = paywallHard ? '' : 'none';
+    document.getElementById('paywallFeaturesSoft').style.display = paywallHard ? 'none' : '';
+    if (paywallHard && pwSetup) {
+      const g = (pwSetup.missions || []).length, h = (pwSetup.habits || []).length;
+      pwTitle.textContent = pwSetup.name ? `Unlock your system, ${pwSetup.name}.` : 'Unlock your system.';
+      pwLede.textContent = g || h
+        ? `${g} ${g === 1 ? 'goal' : 'goals'} and ${h} daily ${h === 1 ? 'habit' : 'habits'}, ready to go. Start today.`
+        : 'Everything is set up. Start today.';
+    } else {
+      pwTitle.textContent = "See what's actually working.";
+      pwLede.textContent = 'Tracking is free. Pro turns your data into answers.';
+    }
+    updatePaywallCta();
     paywallError.textContent = '';
     paywallOverlay.classList.remove('hidden');
     loadPaywallPrices().then(updatePaywallCta);
   }
-  function closePaywall() { paywallOverlay.classList.add('hidden'); }
+  function closePaywall() {
+    if (paywallHard && !isPremiumUser()) return;
+    paywallHard = false;
+    paywallOverlay.classList.add('hidden');
+    const after = _afterHardPaywall; _afterHardPaywall = null;
+    if (after) after();
+  }
 
   paywallCloseBtn.addEventListener('click', closePaywall);
 
+  // Hard paywall (2.0 setups only, native only). Shows the paywall without a
+  // close button until Pro is active; then runs onUnlocked (coach marks).
+  let _afterHardPaywall = null;
+  function hardPaywallNeeded() {
+    if (!isNativeApp()) return false;
+    const setup = JSON.parse(localStorage.getItem(KEYS.setup) || 'null');
+    return !!(setup && setup.paywallRequired) && !isPremiumUser();
+  }
+  window.enforceHardPaywall = (onUnlocked) => {
+    if (!hardPaywallNeeded()) { if (onUnlocked) onUnlocked(); return; }
+    _afterHardPaywall = onUnlocked || null;
+    openPaywall({ hard: true });
+  };
+  // RevenueCat updates (renewal, expiry, restore, offer code) re-check it.
+  window.onEntitlementChanged = () => {
+    refreshPremiumBtn();
+    if (paywallHard && isPremiumUser()) closePaywall();
+    else if (!paywallHard && hardPaywallNeeded()) window.enforceHardPaywall(_afterHardPaywall);
+  };
+
   document.getElementById('premiumBtn').addEventListener('click', () => {
+    if (isLifetimeUser()) { showBonusToast('WinLife Pro Lifetime is yours \u2b50'); return; }
     if (isPremiumUser()) { manageSubscription(); return; }
     openPaywall();
   });
@@ -4917,7 +5277,8 @@ function init() {
     paywallSubscribeBtn.textContent = '...';
     paywallSubscribeBtn.disabled = true;
     try {
-      await purchasePro(paywallSelectedProduct);
+      const bought = await purchasePro(paywallSelectedProduct);
+      if (!bought) return; // user closed Apple's sheet
       closePaywall();
       refreshPremiumBtn();
       showBonusToast('Welcome to WinLife Pro ⭐');
@@ -4935,7 +5296,7 @@ function init() {
     paywallRestoreBtn.textContent = 'Restoring...';
     try {
       const count = await restorePurchasesFlow();
-      if (count > 0 && isPremiumUser()) {
+      if (count > 0 || isPremiumUser()) {
         closePaywall();
         refreshPremiumBtn();
         showBonusToast('Purchases restored ⭐');
@@ -4945,7 +5306,7 @@ function init() {
     } catch(e) {
       paywallError.textContent = e.message || 'Restore failed. Please try again.';
     } finally {
-      paywallRestoreBtn.textContent = 'Restore purchases';
+      paywallRestoreBtn.textContent = 'Restore';
     }
   });
 
@@ -5598,12 +5959,13 @@ async function startApp() {
     runOnboarding(() => {
       sync.push();
       init();
-      maybeShowCoachMarks();
+      window.enforceHardPaywall(maybeShowCoachMarks);
     });
   } else {
     const overlay = document.getElementById('onboardingOverlay');
     if (overlay) overlay.classList.add('hidden');
     init();
+    window.enforceHardPaywall();
   }
 }
 
