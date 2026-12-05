@@ -4,7 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>WinLife</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // Supabase loads in the background so a slow or stalled network can never
+  // keep the app on a black screen. window.supabaseReady resolves when the
+  // library is there (or failed); the entry point waits for it at most 4 s.
+  window.supabaseReady = new Promise(function (resolve) {
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    s.async = true;
+    s.onload = function () { resolve(true); };
+    s.onerror = function () { resolve(false); };
+    document.head.appendChild(s);
+  });
+</script>
 <script>
   /* ================================================================
      ANALYTICS (PostHog)
@@ -48,7 +60,7 @@
     document.head.appendChild(lnScript);
   }
 </script>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   /* ============================================================
      CSS VARIABLES
@@ -1904,7 +1916,24 @@
    ================================================================ */
 const SUPABASE_URL = 'https://lanfehcvxcfejtpyhtpg.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxhbmZlaGN2eGNmZWp0cHlodHBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxNzczMTMsImV4cCI6MjA5Mzc1MzMxM30.2JfCQjFPTDpdxJSbasUCsztoWPIGF5YMQ0OU9ekI0Rw';
-const sb = typeof supabase !== 'undefined' ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let sb = null; // created by initSupabase() once the library has loaded
+function initSupabase() {
+  if (!sb && typeof supabase !== 'undefined') sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  return sb;
+}
+// Resolves with the client, or null if the library is not there within ms.
+function waitForSupabase(ms) {
+  return Promise.race([
+    (window.supabaseReady || Promise.resolve(false)).then(() => initSupabase()),
+    new Promise((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
+// A late library load still gives later syncs a client.
+if (window.supabaseReady) window.supabaseReady.then(() => initSupabase());
+// Network calls that must not hold up the app start.
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+}
 
 /* ================================================================
    SUPABASE SYNC
@@ -2668,13 +2697,12 @@ function initIAP() {
   const P = getPurchasesPlugin();
   if (!P) return;
   _rcReady = (async () => {
-    let appUserID;
-    try {
-      const { data: { user } } = sb ? await sb.auth.getUser() : { data: { user: null } };
-      if (user) appUserID = user.id; // same id as Supabase, so purchases follow the account
-    } catch (e) {}
-    await P.configure({ apiKey: REVENUECAT_IOS_KEY, appUserID });
+    // Configure without an id (RevenueCat keeps the last one), then log in
+    // with the Supabase user id. logIn moves purchases made while signed out
+    // (e.g. bought offline, account created later) onto the account.
+    await P.configure({ apiKey: REVENUECAT_IOS_KEY });
     P.addCustomerInfoUpdateListener((info) => applyCustomerInfo(info && info.customerInfo ? info.customerInfo : info));
+    await syncRevenueCatUser();
     const res = await P.getCustomerInfo();
     applyCustomerInfo(res && res.customerInfo);
     // Users who bought with the old StoreKit plugin: hand their receipt to
@@ -2687,6 +2715,35 @@ function initIAP() {
       } catch (e) { console.warn('RevenueCat sync failed:', e.message); }
     }
   })().catch((e) => { console.warn('RevenueCat init failed:', e.message); });
+}
+
+// Keeps RevenueCat's user in step with the Supabase session.
+async function syncRevenueCatUser() {
+  const P = getPurchasesPlugin();
+  if (!P) return;
+  let user = null;
+  try {
+    if (sb) { const { data } = await withTimeout(sb.auth.getSession(), 3000); user = data && data.session ? data.session.user : null; }
+  } catch (e) {}
+  try {
+    const cur = await P.getAppUserID();
+    const currentId = cur && cur.appUserID;
+    if (user && currentId !== user.id) {
+      const res = await P.logIn({ appUserID: user.id });
+      if (res && res.customerInfo) {
+        applyCustomerInfo(res.customerInfo);
+        // A purchase made before signing in: record it for the web app once.
+        const flag = 'lifeRPG_rc_reported_' + user.id;
+        if (_rcActive && !localStorage.getItem(flag)) {
+          localStorage.setItem(flag, '1');
+          reportPurchase(_rcProductId, res.customerInfo);
+        }
+      }
+    } else if (!user && currentId && !String(currentId).startsWith('$RCAnonymousID')) {
+      const res = await P.logOut();
+      if (res && res.customerInfo) applyCustomerInfo(res.customerInfo);
+    }
+  } catch (e) { console.warn('RevenueCat user sync failed:', e.message); }
 }
 
 async function rcReady() {
@@ -5784,11 +5841,11 @@ async function runAuth(onComplete) {
 (async function() {
   const authOverlay = document.getElementById('authOverlay');
   console.log('Entry point running');
-  console.log('supabase defined:', typeof supabase !== 'undefined');
   console.log('authOverlay:', authOverlay);
 
-  // If Supabase failed to load, go straight to offline mode
-  if (typeof supabase === 'undefined') {
+  // If Supabase did not load within 4 s, go straight to offline mode
+  await waitForSupabase(4000);
+  if (!sb) {
     console.log('Supabase not loaded - going offline');
     authOverlay.classList.add('hidden');
     startApp();
@@ -5796,12 +5853,12 @@ async function runAuth(onComplete) {
   }
 
   try {
-    const { data: { session } } = await sb.auth.getSession();
+    const { data: { session } } = await withTimeout(sb.auth.getSession(), 4000);
     console.log('Session:', session);
     if (session) {
       _isSignedIn = true;
       localStorage.removeItem(OFFLINE_KEY);
-      try { await sync.pull(); } catch(e) { console.warn('Pull failed, continuing:', e.message); }
+      try { await withTimeout(sync.pull(), 6000); } catch(e) { console.warn('Pull failed, continuing:', e.message); }
       authOverlay.classList.add('hidden');
       startApp();
     } else if (localStorage.getItem(OFFLINE_KEY)) {
