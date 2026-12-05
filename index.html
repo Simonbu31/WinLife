@@ -1783,15 +1783,12 @@
 <div class="feedback-modal editor-modal hidden" id="habitsEditorModal">
   <div class="feedback-box editor-box">
     <div class="feedback-title">Habits</div>
-    <p class="feedback-sub">Tap a habit to change its name, goal or type. Drag to reorder.</p>
+    <p class="feedback-sub">Tap a habit to change its name or goal. Drag to reorder.</p>
     <div class="editor-scroll">
       <button class="editor-new-habit" id="editNewHabitBtn">+ New habit</button>
       <input type="hidden" id="editRoutinesHeading">
-      <div class="editor-section-title" id="editRoutinesTitle">Routines</div>
-      <div class="ob-list" id="editRoutineList"></div>
       <input type="hidden" id="editOutputHeading">
-      <div class="editor-section-title" id="editOutputTitle">Output</div>
-      <div class="ob-list" id="editOutputList"></div>
+      <div class="ob-list" id="editRoutineList"></div>
     </div>
     <div class="feedback-error" id="habitsEditorError"></div>
     <div class="feedback-actions">
@@ -1817,14 +1814,6 @@
     <div class="habit-sheet-field">
       <span class="habit-sheet-label">What is it for?</span>
       <div class="habit-sheet-goals" id="habitSheetGoals"></div>
-    </div>
-    <div class="habit-sheet-field">
-      <span class="habit-sheet-label">What kind of habit is it?</span>
-      <div class="habit-type-grid">
-        <button class="habit-type-card" data-type="routines"><span class="habit-type-title">Routine</span><span class="habit-type-sub">Keeps you steady</span></button>
-        <button class="habit-type-card" data-type="content"><span class="habit-type-title">Output</span><span class="habit-type-sub">You make or ship something</span></button>
-      </div>
-      <span class="habit-sheet-note" id="habitSheetXpNote"></span>
     </div>
     <div class="habit-sheet-error" id="habitSheetError"></div>
     <button class="habit-sheet-delete hidden" id="habitSheetDelete">Delete habit</button>
@@ -2224,7 +2213,7 @@ function getEditableSetup() {
    Output. Works on a setup object passed in (staged editor state or
    a fresh getEditableSetup()); the caller decides when to persist.
    ================================================================ */
-const HABIT_TYPE_XP = { routines: 10, content: 15 };
+const HABIT_XP = 10; // every new habit; old Output habits keep their 15
 
 function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDelete }) {
   const sheet   = document.getElementById('habitSheet');
@@ -2232,10 +2221,8 @@ function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDe
   const noteEl  = document.getElementById('habitSheetNote');
   const goalsEl = document.getElementById('habitSheetGoals');
   const errEl   = document.getElementById('habitSheetError');
-  const xpNote  = document.getElementById('habitSheetXpNote');
   const delBtn  = document.getElementById('habitSheetDelete');
   const saveBtn = document.getElementById('habitSheetSave');
-  const typeBtns = [...sheet.querySelectorAll('.habit-type-card')];
 
   const missionState = JSON.parse(localStorage.getItem(KEYS.missions) || '{}');
   const columns = setup.columns || [];
@@ -2257,7 +2244,6 @@ function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDe
   if (currentGoalId && options.some(o => o.value === 'goal:' + currentGoalId)) choice = 'goal:' + currentGoalId;
   else if (habit && habit.area && options.some(o => o.value === 'area:' + habit.area)) choice = 'area:' + habit.area;
   else choice = habit ? (columns.length ? 'area:' + columns[0].key : 'none') : (columns.length ? 'area:' + columns[0].key : 'none');
-  let type = habit ? habit.section : 'routines';
   let deleteArmed = false;
 
   function renderGoals() {
@@ -2266,10 +2252,6 @@ function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDe
         <span class="habit-goal-option-text"><span class="habit-goal-option-label">${escHtml(o.label)}</span><span class="habit-goal-option-sub">${escHtml(o.sub)}</span></span>
         <span class="habit-goal-radio"></span>
       </button>`).join('');
-  }
-  function renderType() {
-    typeBtns.forEach(b => b.classList.toggle('selected', b.dataset.type === type));
-    xpNote.textContent = type === 'content' ? 'Output earns 15 XP a day.' : 'Routines earn 10 XP a day.';
   }
 
   document.getElementById('habitSheetTitle').textContent = habit ? 'Edit habit' : 'New habit';
@@ -2280,7 +2262,6 @@ function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDe
   delBtn.classList.toggle('hidden', !habit || !onDelete);
   delBtn.textContent = 'Delete habit';
   renderGoals();
-  renderType();
 
   goalsEl.onclick = (e) => {
     const btn = e.target.closest('.habit-goal-option');
@@ -2288,7 +2269,6 @@ function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDe
     choice = btn.dataset.value;
     renderGoals();
   };
-  typeBtns.forEach(b => { b.onclick = () => { type = b.dataset.type; renderType(); }; });
 
   function close() {
     sheet.classList.add('hidden');
@@ -2306,11 +2286,11 @@ function openHabitSheet({ setup, habit = null, presetGoalId = null, onSave, onDe
   saveBtn.onclick = () => {
     const label = nameEl.value.trim();
     if (!label) { errEl.textContent = 'Give the habit a name.'; nameEl.focus(); return; }
-    const out = habit ? { ...habit } : { id: slugify(label, setup.habits.map(h => h.id)), xp: HABIT_TYPE_XP[type] };
-    if (habit && habit.section !== type && habit.xp === HABIT_TYPE_XP[habit.section]) out.xp = HABIT_TYPE_XP[type];
+    // One habit type: new habits are 10 XP. Existing habits keep their
+    // section and XP (old Output habits stay at 15, nothing is migrated).
+    const out = habit ? { ...habit } : { id: slugify(label, setup.habits.map(h => h.id)), xp: HABIT_XP, section: 'routines' };
     out.label = label;
     out.sub = noteEl.value.trim();
-    out.section = type;
     delete out.goalId;
     delete out.area;
     if (choice.startsWith('goal:')) {
@@ -2587,7 +2567,7 @@ const habitLogic = {
    IAP section's own comment for the v1/v2 note on that).
    ================================================================ */
 const STATS_FREE_HISTORY_DAYS = 90;
-const FREE_HABIT_LIMIT = 10; // total habits across both sections; existing habits above this are grandfathered, only new additions are blocked
+const FREE_HABIT_LIMIT = 10; // total habits; existing habits above this are grandfathered, only new additions are blocked
 
 let _premiumCache = null; // { active, expiresAt } | null (unknown/not fetched yet)
 
@@ -4427,8 +4407,6 @@ const OB_SUGGEST = {
     habits: ['Work on it 20 min'],
   },
 };
-// Output habits (ship / post / create) earn 15 XP and live in the content section.
-const OB_OUTPUT_HABITS = new Set(['Ship one thing', 'Post one piece of content']);
 const OB_SHADOW = ['Same job, same excuses', 'Out of shape and tired', 'Still planning, never starting', 'Scrolling instead of living', 'Money stress every month', 'Drifting from the people I love', 'Wasted potential'];
 const OB_TIMES = [
   { label: 'Morning 8:00', hour: 8, minute: 0 },
@@ -4777,10 +4755,9 @@ function runOnboarding(onComplete) {
         (habitsByGoal[key] || []).forEach(label => {
           if (seen.has(label.toLowerCase())) return;
           seen.add(label.toLowerCase());
-          const isOutput = OB_OUTPUT_HABITS.has(label);
           const id = slugify(label, usedIds);
           usedIds.push(id);
-          const h = { id, label, sub: '', section: isOutput ? 'content' : 'routines', xp: isOutput ? 15 : 10, area: colKeyOf(d) };
+          const h = { id, label, sub: '', section: 'routines', xp: HABIT_XP, area: colKeyOf(d) };
           if (goal && goalIdByKey[key]) h.goalId = goalIdByKey[key];
           habitsOut.push(h);
         });
@@ -5364,18 +5341,15 @@ function init() {
   const habitsEditorModal = document.getElementById('habitsEditorModal');
   const habitsEditorError = document.getElementById('habitsEditorError');
   const editRoutineList   = document.getElementById('editRoutineList');
-  const editOutputList    = document.getElementById('editOutputList');
   const editRoutinesHeading = document.getElementById('editRoutinesHeading');
   const editOutputHeading   = document.getElementById('editOutputHeading');
 
   let editHabitsState = null;
 
-  function reorderHabitsSection(listEl, section, rerender) {
+  function reorderHabits(listEl, rerender) {
     const orderedIds = [...listEl.children].map(el => el.dataset.id);
-    const bySection = Object.fromEntries(editHabitsState.habits.filter(h => h.section === section).map(h => [h.id, h]));
-    const reordered = orderedIds.map(id => bySection[id]);
-    const others = editHabitsState.habits.filter(h => h.section !== section);
-    editHabitsState.habits = [...others, ...reordered];
+    const byId = Object.fromEntries(editHabitsState.habits.map(h => [h.id, h]));
+    editHabitsState.habits = orderedIds.map(id => byId[id]).filter(Boolean);
     rerender();
   }
 
@@ -5388,27 +5362,15 @@ function init() {
     return { id: h.id, label: escHtml(h.label), sub };
   }
 
-  function renderEditRoutines() {
-    const routines = editHabitsState.habits.filter(h => h.section === 'routines');
-    document.getElementById('editRoutinesTitle').style.display = routines.length ? '' : 'none';
-    renderList(editRoutineList, routines.map(h => editorRow(h)), (i) => {
-      const id = routines[i].id;
+  // All habits in one list (no more Routine / Output split).
+  function renderEditHabits() {
+    const all = editHabitsState.habits;
+    renderList(editRoutineList, all.map(h => editorRow(h)), (i) => {
+      const id = all[i].id;
       editHabitsState.habits = editHabitsState.habits.filter(h => h.id !== id);
-      renderEditRoutines();
-    }, () => reorderHabitsSection(editRoutineList, 'routines', renderEditRoutines), {
-      open: (i) => openStagedHabit(routines[i].id),
-    });
-  }
-
-  function renderEditOutput() {
-    const output = editHabitsState.habits.filter(h => h.section === 'content');
-    document.getElementById('editOutputTitle').style.display = output.length ? '' : 'none';
-    renderList(editOutputList, output.map(h => editorRow(h)), (i) => {
-      const id = output[i].id;
-      editHabitsState.habits = editHabitsState.habits.filter(h => h.id !== id);
-      renderEditOutput();
-    }, () => reorderHabitsSection(editOutputList, 'content', renderEditOutput), {
-      open: (i) => openStagedHabit(output[i].id),
+      renderEditHabits();
+    }, () => reorderHabits(editRoutineList, renderEditHabits), {
+      open: (i) => openStagedHabit(all[i].id),
     });
   }
 
@@ -5417,10 +5379,7 @@ function init() {
     habitsEditorError.textContent = '';
     editRoutinesHeading.value = editHabitsState.sectionLabels.routines;
     editOutputHeading.value   = editHabitsState.sectionLabels.content;
-    document.getElementById('editRoutinesTitle').textContent = editHabitsState.sectionLabels.routines || 'Routines';
-    document.getElementById('editOutputTitle').textContent   = editHabitsState.sectionLabels.content  || 'Output';
-    renderEditRoutines();
-    renderEditOutput();
+    renderEditHabits();
     habitsEditorModal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
   }
@@ -5453,7 +5412,7 @@ function init() {
     habitsEditorError.textContent = '';
     openHabitSheet({
       setup: editHabitsState,
-      onSave: (h) => { editHabitsState.habits.push(h); renderEditRoutines(); renderEditOutput(); },
+      onSave: (h) => { editHabitsState.habits.push(h); renderEditHabits(); },
     });
   });
 
@@ -5466,11 +5425,11 @@ function init() {
       habit,
       onSave: (h) => {
         editHabitsState.habits = editHabitsState.habits.map(x => x.id === id ? h : x);
-        renderEditRoutines(); renderEditOutput();
+        renderEditHabits();
       },
       onDelete: () => {
         editHabitsState.habits = editHabitsState.habits.filter(x => x.id !== id);
-        renderEditRoutines(); renderEditOutput();
+        renderEditHabits();
       },
     });
   }
