@@ -792,6 +792,7 @@
   .onboarding-overlay.hidden { display: none; }
 
   #authOverlay { z-index: 1100; display: flex; }
+  #referralModal { z-index: 1200; }
   #authOverlay.hidden { display: none; }
 
   .missions-empty { grid-column: 1 / -1; padding: 24px 4px; display: flex; flex-direction: column; gap: 16px; color: var(--text-dim); font-size: 15px; line-height: 1.5; }
@@ -1511,7 +1512,7 @@
       <p class="ob-sub">In two minutes you'll have a clear picture of the life you want and the daily habits that get you there. First, what should we call you?</p>
       <input class="ob-input" id="obNameInput" type="text" placeholder="Your name" maxlength="24" autocomplete="off">
       <button class="ob-btn" id="obNameNext">Let's start</button>
-      <input class="ob-input ob-input-sm" id="obReferralInput" type="text" placeholder="Referral code (optional)" maxlength="24" autocomplete="off">
+      <button class="ob-skip" id="obSignInLink" type="button">Already have an account? Sign in</button>
       <label class="ob-skip" for="obOnboardImport">Already have data? Import backup</label>
       <input type="file" id="obOnboardImport" style="display:none">
     </div>
@@ -1661,6 +1662,7 @@
         <button class="paywall-cta" id="paywallSubscribeBtn">Continue</button>
         <p class="paywall-trial-note" id="paywallTrialNote"></p>
         <div class="paywall-links">
+          <button class="paywall-link" id="paywallReferralBtn">Referral code</button><span>&middot;</span>
           <button class="paywall-link" id="paywallRedeemCodeBtn">Redeem code</button><span>&middot;</span>
           <button class="paywall-link" id="paywallRestoreBtn">Restore</button><span>&middot;</span>
           <a class="paywall-link" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank">Terms</a><span>&middot;</span>
@@ -4491,6 +4493,9 @@ const OB_TIMES = [
   { label: 'Late 21:30', hour: 21, minute: 30 },
   { label: 'No reminder', hour: null, minute: null },
 ];
+// Device-only (not in KEYS, never synced): where onboarding was left, so
+// reopening the app resumes there instead of starting over at the name.
+const OB_PROGRESS_KEY = 'lifeRPG_ob_progress';
 const OB_FLOW = ['obName', 'obDomainsScreen', 'obVision', 'obShadow', 'obGoalsScreen', 'obHabits', 'obCommit', 'obBuilding', 'obReveal'];
 
 function runOnboarding(onComplete) {
@@ -4498,7 +4503,6 @@ function runOnboarding(onComplete) {
   overlay.classList.remove('hidden');
 
   let playerName   = '';
-  let referralCode = '';
   let selectedDomains = [];
   const visionPicks = {};      // domain -> [phrases], suggestions and own
   const shadowPicks = [];      // phrases
@@ -4529,8 +4533,21 @@ function runOnboarding(onComplete) {
     if (renderers[id]) renderers[id]();
     overlay.scrollTop = 0;
     window.scrollTo(0, 0);
+    saveProgress();
     if (window.track) window.track('onboarding_step', { step: id });
   }
+  function saveProgress() {
+    try {
+      localStorage.setItem(OB_PROGRESS_KEY, JSON.stringify({
+        v: 1, current, history, playerName, selectedDomains, visionPicks, shadowPicks,
+        goalsByDomain, habitsByGoal, reminder: reminderChoice.label,
+      }));
+    } catch (e) {}
+  }
+  // Picks made on the current screen survive the app being closed, too.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && !overlay.classList.contains('hidden')) saveProgress();
+  });
   backBtn.addEventListener('click', () => { if (history.length) showScreen(history.pop(), true); });
 
   // Chip helpers. Each chip toggles a label in an array.
@@ -4589,7 +4606,6 @@ function runOnboarding(onComplete) {
 
   // -- Screen 1: Name -------------------------------------------------
   const nameInput     = document.getElementById('obNameInput');
-  const referralInput = document.getElementById('obReferralInput');
   const nameNext      = document.getElementById('obNameNext');
   nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') nameNext.click(); });
 
@@ -4613,13 +4629,18 @@ function runOnboarding(onComplete) {
       reader.readAsText(file);
     });
   }
+  document.getElementById('obSignInLink').addEventListener('click', () => {
+    track('onboarding_signin_tapped');
+    runAuth((signedIn) => {
+      // Signed in: reload so the account's data (or a fresh onboarding for
+      // an empty account) loads cleanly. Back: stay on this screen.
+      if (signedIn) location.reload();
+    }, { purpose: 'signin' });
+  });
   nameNext.addEventListener('click', () => {
     const val = nameInput.value.trim();
     if (!val) { nameInput.focus(); return; }
     playerName = val;
-    // Lowercase, not validated here on purpose - an invalid code just won't
-    // match anything at payout-reconciliation time server-side.
-    referralCode = referralInput.value.trim().toLowerCase();
     nameInput.blur();
     showScreen('obDomainsScreen');
   });
@@ -4651,6 +4672,12 @@ function runOnboarding(onComplete) {
     const val = customInput.value.trim();
     if (!val || selectedDomains.includes(val) || selectedDomains.length >= 4) return;
     selectedDomains.push(val);
+    addCustomChip(val);
+    customInput.value = '';
+    customInput.style.display = 'none';
+    domainsErr.textContent = '';
+  }
+  function addCustomChip(val) {
     const chip = document.createElement('button');
     chip.className = 'ob-domain-chip selected';
     chip.dataset.domain = val;
@@ -4660,9 +4687,6 @@ function runOnboarding(onComplete) {
       chip.remove();
     });
     domainsEl.insertBefore(chip, customBtn);
-    customInput.value = '';
-    customInput.style.display = 'none';
-    domainsErr.textContent = '';
   }
   customInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addCustomDomain(); });
   document.getElementById('obDomainsNext').addEventListener('click', () => {
@@ -4889,22 +4913,43 @@ function runOnboarding(onComplete) {
   function finish() {
     const setup = buildSetup();
     localStorage.setItem(KEYS.setup, JSON.stringify(setup));
+    localStorage.removeItem(OB_PROGRESS_KEY);
 
     const player = { level: 1, totalXP: 0, currentXP: 0, name: playerName };
     localStorage.setItem(KEYS.player, JSON.stringify(player));
 
-    // Referral code (v1.3 partnership tracking) - set once here, never
-    // overwritten. See KEYS.referral / sync.push().
-    if (referralCode) {
-      localStorage.setItem(KEYS.referral, JSON.stringify({ code: referralCode, referredAt: new Date().toISOString() }));
-    }
+    // Referral codes are entered on the paywall now (see openReferralModal).
     if (window.track) window.track('onboarding_done', { goals: setup.missions.length, habits: setup.habits.length });
 
     overlay.classList.add('hidden');
     onComplete();
   }
 
-  showScreen('obName', true);
+  // Resume where onboarding was left (app closed or killed mid-way).
+  let startAt = 'obName';
+  try {
+    const saved = JSON.parse(localStorage.getItem(OB_PROGRESS_KEY) || 'null');
+    if (saved && saved.v === 1 && saved.playerName) {
+      playerName = saved.playerName;
+      nameInput.value = playerName;
+      selectedDomains = Array.isArray(saved.selectedDomains) ? saved.selectedDomains.slice(0, 4) : [];
+      selectedDomains.forEach(d => {
+        const chip = [...domainsEl.querySelectorAll('.ob-domain-chip:not(.ob-domain-custom)')].find(c => c.dataset.domain === d);
+        if (chip) chip.classList.add('selected'); else addCustomChip(d);
+      });
+      Object.assign(visionPicks, saved.visionPicks || {});
+      (saved.shadowPicks || []).forEach(v => shadowPicks.push(v));
+      Object.assign(goalsByDomain, saved.goalsByDomain || {});
+      Object.assign(habitsByGoal, saved.habitsByGoal || {});
+      reminderChoice = OB_TIMES.find(t => t.label === saved.reminder) || reminderChoice;
+      (saved.history || []).forEach(h => { if (OB_FLOW.includes(h)) history.push(h); });
+      // Needs at least one area for anything after the areas screen.
+      const target = OB_FLOW.includes(saved.current) ? saved.current : 'obName';
+      startAt = (!selectedDomains.length && OB_FLOW.indexOf(target) > 1) ? 'obDomainsScreen' : target;
+      if (window.track) window.track('onboarding_resumed', { step: startAt });
+    }
+  } catch (e) { startAt = 'obName'; }
+  showScreen(startAt, true);
 }
 
 
@@ -5392,6 +5437,13 @@ function init() {
 
   document.getElementById('referralBtn').addEventListener('click', () => {
     closeSettings();
+    openReferralModal();
+  });
+  document.getElementById('paywallReferralBtn').addEventListener('click', () => {
+    track('paywall_referral_tapped', { hard: paywallHard });
+    openReferralModal();
+  });
+  function openReferralModal() {
     if (localStorage.getItem(KEYS.referral)) {
       referralError.textContent = '';
       referralModal.classList.remove('hidden');
@@ -5403,7 +5455,7 @@ function init() {
     }
     referralModal.classList.remove('hidden');
     referralCodeInput.focus();
-  });
+  }
 
   function closeReferral() {
     referralModal.classList.add('hidden');
@@ -5758,7 +5810,17 @@ function init() {
 /* ================================================================
    AUTH
    ================================================================ */
-async function runAuth(onComplete) {
+// Sign-in / sign-up screen. Used in three ways:
+//  - default: returning user with local data but no session (after "Sign in
+//    to sync" in Settings), offers "Play offline" as the way out
+//  - opts.purpose 'signin': "Already have an account?" from onboarding
+//  - opts.purpose 'save': "Save your system" after onboarding + paywall
+// onComplete(signedIn, mode) runs after success or after the way out
+// (signedIn false). Handlers are assigned as properties, not listeners, so
+// opening the screen again never stacks duplicate handlers.
+async function runAuth(onComplete, opts) {
+  opts = opts || {};
+  const purpose  = opts.purpose || 'default';
   const overlay  = document.getElementById('authOverlay');
   overlay.classList.remove('hidden');
   const title    = document.getElementById('authTitle');
@@ -5769,33 +5831,46 @@ async function runAuth(onComplete) {
   const submitBtn = document.getElementById('authSubmit');
   const toggleBtn = document.getElementById('authToggle');
   const skipBtn  = document.getElementById('authSkip');
+  const importLabel = document.querySelector('label[for="obWelcomeImport"]');
 
-  let isSignUp = false;
+  let isSignUp = purpose === 'save';
+  errorEl.textContent = '';
+  submitBtn.disabled = false;
 
   // Show "Welcome back." only when this device has completed onboarding
   // before (has local lifeRPG_setup). A brand-new visitor sees neutral copy
   // instead of a confusing "back" greeting they never earned.
   const hasLocalSetup = !!localStorage.getItem(KEYS.setup);
-  title.textContent = hasLocalSetup ? 'Welcome back.' : 'Welcome.';
-  sub.textContent    = hasLocalSetup
-    ? 'Sign in to sync your progress across devices.'
-    : 'Sign in or create an account to sync your progress.';
-  track('auth_shown', { returning: hasLocalSetup });
-
-  toggleBtn.addEventListener('click', () => {
-    isSignUp = !isSignUp;
-    title.textContent    = isSignUp ? 'Create account.' : 'Welcome back.';
-    sub.textContent      = isSignUp ? 'Sign up to sync your progress across devices.' : 'Sign in to sync your progress across devices.';
-    submitBtn.textContent = isSignUp ? 'Sign up →' : 'Sign in →';
+  function paint() {
+    if (purpose === 'save' && isSignUp) {
+      title.textContent = 'Save your system.';
+      sub.textContent = 'Create a free account so your goals, habits and streaks are backed up and sync to your other devices.';
+    } else if (isSignUp) {
+      title.textContent = 'Create account.';
+      sub.textContent = 'Sign up to sync your progress across devices.';
+    } else {
+      title.textContent = (hasLocalSetup || purpose === 'signin') ? 'Welcome back.' : 'Welcome.';
+      sub.textContent = 'Sign in to sync your progress across devices.';
+    }
+    submitBtn.textContent = isSignUp ? (purpose === 'save' ? 'Create account →' : 'Sign up →') : 'Sign in →';
     toggleBtn.textContent = isSignUp ? 'Already have an account? Sign in' : 'No account yet? Sign up';
-    errorEl.textContent  = '';
-    track('auth_mode_toggled', { mode: isSignUp ? 'signup' : 'signin' });
-  });
+  }
+  paint();
+  skipBtn.textContent = purpose === 'save' ? 'Not now' : (purpose === 'signin' ? 'Back' : 'Play offline (no sync)');
+  if (importLabel) importLabel.style.display = purpose === 'default' ? '' : 'none';
+  track('auth_shown', { returning: hasLocalSetup, purpose });
+
+  toggleBtn.onclick = () => {
+    isSignUp = !isSignUp;
+    paint();
+    errorEl.textContent = '';
+    track('auth_mode_toggled', { mode: isSignUp ? 'signup' : 'signin', purpose });
+  };
 
   // Import from welcome screen (also works from auth screen)
   const welcomeImport = document.getElementById('obWelcomeImport');
   if (welcomeImport) {
-    welcomeImport.addEventListener('change', (e) => {
+    welcomeImport.onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
       track('auth_import');
@@ -5812,28 +5887,37 @@ async function runAuth(onComplete) {
         } catch(err) { alert('Invalid backup file: ' + err.message); }
       };
       reader.readAsText(file);
-    });
+    };
   }
 
-  skipBtn.addEventListener('click', () => {
-    // Remember the choice so offline players are not sent back to the
-    // sign-in screen on every launch (cleared again via Settings -> Sign in).
-    localStorage.setItem(OFFLINE_KEY, '1');
-    track('auth_offline');
+  skipBtn.onclick = () => {
+    if (purpose === 'default') {
+      // Remember the choice so offline players are not sent back to the
+      // sign-in screen on every launch (cleared again via Settings -> Sign in).
+      localStorage.setItem(OFFLINE_KEY, '1');
+      track('auth_offline');
+    } else {
+      track('auth_skipped', { purpose });
+    }
     overlay.classList.add('hidden');
-    onComplete(false);
-  });
+    onComplete(false, null);
+  };
 
-  submitBtn.addEventListener('click', async () => {
+  submitBtn.onclick = async () => {
     const email    = emailEl.value.trim();
     const password = passEl.value;
     const authMode = isSignUp ? 'signup' : 'signin';
     if (!email || !password) {
       errorEl.textContent = 'Please fill in both fields.';
-      track('auth_error', { mode: authMode, error: 'empty_fields' });
+      track('auth_error', { mode: authMode, purpose, error: 'empty_fields' });
       return;
     }
-    track('auth_submit', { mode: authMode });
+    if (!sb) {
+      errorEl.textContent = 'No connection right now. Please try again later.';
+      track('auth_error', { mode: authMode, purpose, error: 'no_supabase' });
+      return;
+    }
+    track('auth_submit', { mode: authMode, purpose });
 
     submitBtn.textContent = '...';
     submitBtn.disabled = true;
@@ -5849,8 +5933,8 @@ async function runAuth(onComplete) {
 
       if (result.error) {
         errorEl.textContent = result.error.message;
-        track('auth_error', { mode: authMode, error: String(result.error.message || '').slice(0, 80) });
-        submitBtn.textContent = isSignUp ? 'Sign up →' : 'Sign in →';
+        track('auth_error', { mode: authMode, purpose, error: String(result.error.message || '').slice(0, 80) });
+        paint();
         submitBtn.disabled = false;
         return;
       }
@@ -5862,21 +5946,37 @@ async function runAuth(onComplete) {
 
       _isSignedIn = !!(result.data && result.data.session);
       if (_isSignedIn) localStorage.removeItem(OFFLINE_KEY);
-      track('auth_success', { mode: authMode, session: _isSignedIn });
+      track('auth_success', { mode: authMode, purpose, session: _isSignedIn });
+      passEl.value = '';
       overlay.classList.add('hidden');
-      onComplete(true);
+      submitBtn.disabled = false;
+      onComplete(true, authMode);
     } catch(e) {
       errorEl.textContent = e.message;
-      track('auth_error', { mode: authMode, error: String(e.message || '').slice(0, 80) });
-      submitBtn.textContent = isSignUp ? 'Sign up →' : 'Sign in →';
+      track('auth_error', { mode: authMode, purpose, error: String(e.message || '').slice(0, 80) });
+      paint();
       submitBtn.disabled = false;
     }
-  });
+  };
 
   // Enter key support
-  [emailEl, passEl].forEach(el => {
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitBtn.click(); });
-  });
+  emailEl.onkeydown = passEl.onkeydown = (e) => { if (e.key === 'Enter') submitBtn.click(); };
+}
+
+// "Save your system": offered once, right after onboarding (and the hard
+// paywall), to people who are not signed in. Skippable.
+function offerAccount(next) {
+  next = next || (() => {});
+  if (_isSignedIn || !sb) { next(); return; }
+  runAuth((signedIn, mode) => {
+    if (!signedIn) { next(); return; }
+    if (mode === 'signin') { location.reload(); return; } // existing account: show its data
+    // New account: back up what was just built and move any purchase onto it.
+    try { sync.push(); } catch (e) {}
+    try { syncRevenueCatUser(); } catch (e) {}
+    showBonusToast(_isSignedIn ? 'Your system is saved ⭐' : 'Check your email to confirm your account');
+    next();
+  }, { purpose: 'save' });
 }
 
 /* ================================================================
@@ -5907,6 +6007,13 @@ async function runAuth(onComplete) {
       startApp();
     } else if (localStorage.getItem(OFFLINE_KEY)) {
       // Player chose "Play offline" before - go straight into the app
+      authOverlay.classList.add('hidden');
+      startApp();
+    } else if (!localStorage.getItem(KEYS.setup)) {
+      // Brand-new user: no sign-in wall. Straight into onboarding; an account
+      // is offered after onboarding ("Save your system", see offerAccount)
+      // and "Already have an account?" sits on the first onboarding screen.
+      localStorage.setItem(OFFLINE_KEY, '1');
       authOverlay.classList.add('hidden');
       startApp();
     } else {
@@ -6019,11 +6126,12 @@ async function startApp() {
     runOnboarding(() => {
       sync.push();
       init();
-      window.enforceHardPaywall(maybeShowCoachMarks);
+      window.enforceHardPaywall(() => offerAccount(maybeShowCoachMarks));
     });
   } else {
     const overlay = document.getElementById('onboardingOverlay');
     if (overlay) overlay.classList.add('hidden');
+    localStorage.removeItem(OB_PROGRESS_KEY);
     init();
     window.enforceHardPaywall();
   }
