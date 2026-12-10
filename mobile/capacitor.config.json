@@ -5,5 +5,14 @@
   "backgroundColor": "#000000",
   "ios": {
     "backgroundColor": "#000000"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 4000,
+      "launchFadeOutDuration": 0,
+      "backgroundColor": "#000000",
+      "showSpinner": false
+    }
   }
 }
