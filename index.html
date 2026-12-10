@@ -1056,6 +1056,11 @@
   .ob-hold-label { position: relative; }
   .ob-hold.holding .ob-hold-label, .ob-hold.done .ob-hold-label { color: #000; }
   .ob-hold.done .ob-hold-fill { width: 100%; }
+  .ob-build-ring { position: relative; width: 132px; height: 132px; margin: 0 auto 22px; }
+  .ob-build-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ob-ring-bg { fill: none; stroke: var(--bg-card-hover); stroke-width: 6; }
+  .ob-ring-fg { fill: none; stroke: var(--amber); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 326.73; stroke-dashoffset: 326.73; }
+  .ob-build-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .ob-build-list { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
   .ob-build-item { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--text-secondary); opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .3s ease; }
   .ob-build-item.show { opacity: 1; transform: none; }
@@ -1598,6 +1603,10 @@
   <!-- Screen 8: Building -->
   <div class="ob-screen" id="obBuilding">
     <div class="ob-inner ob-inner-center">
+      <div class="ob-build-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ob-ring-bg" cx="60" cy="60" r="52"/><circle class="ob-ring-fg" id="obBuildRing" cx="60" cy="60" r="52"/></svg>
+        <div class="ob-build-pct" id="obBuildPct">0%</div>
+      </div>
       <h2 class="ob-title">Building your system&hellip;</h2>
       <div class="ob-build-list" id="obBuildList"></div>
     </div>
@@ -3214,6 +3223,16 @@ function getLocalNotifications() {
   return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
 }
 function pad2(n) { return String(n).padStart(2, '0'); }
+// Taptic feedback on iPhone (@capacitor/haptics). Safe no-op on the web.
+function haptic(kind) {
+  try {
+    const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if (!H || !isNativeApp()) return;
+    const p = kind === 'success' ? H.notification({ type: 'SUCCESS' })
+      : H.impact({ style: kind === 'medium' ? 'MEDIUM' : 'LIGHT' });
+    Promise.resolve(p).catch(() => {});
+  } catch (e) {}
+}
 
 function loadReminder() {
   try {
@@ -4816,6 +4835,7 @@ function runOnboarding(onComplete) {
     holdBtn.classList.remove('holding');
     holdBtn.classList.add('done');
     holdLabel.textContent = 'Committed';
+    haptic('medium');
     if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
     const t = reminderChoice;
     if (t.hour === null) {
@@ -4882,12 +4902,29 @@ function runOnboarding(onComplete) {
     ];
     const list = document.getElementById('obBuildList');
     list.innerHTML = items.map(t => `<div class="ob-build-item"><span class="ob-build-check">&#10003;</span><span>${escHtml(t)}</span></div>`).join('');
+    // ~5.5 s: a ring fills to 100% while each line appears and gets its
+    // check (with a light tap on iPhone), then a success tap and the reveal.
     const rows = [...list.children];
+    const STEP = 1150, TOTAL = 300 + rows.length * STEP + 250;
     rows.forEach((r, i) => {
-      setTimeout(() => r.classList.add('show'), 200 + i * 650);
-      setTimeout(() => r.classList.add('done'), 550 + i * 650);
+      setTimeout(() => r.classList.add('show'), 300 + i * STEP);
+      setTimeout(() => { if (current !== 'obBuilding') return; r.classList.add('done'); haptic('light'); }, 300 + i * STEP + 650);
     });
-    setTimeout(() => { if (current === 'obBuilding') showScreen('obReveal'); }, 600 + rows.length * 650 + 500);
+    const ring = document.getElementById('obBuildRing');
+    const pct = document.getElementById('obBuildPct');
+    const CIRC = 326.73;
+    const t0 = performance.now();
+    const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    (function frame(now) {
+      if (current !== 'obBuilding') return;
+      const x = Math.min(1, (now - t0) / TOTAL);
+      const v = ease(x);
+      ring.style.strokeDashoffset = String(CIRC * (1 - v));
+      pct.textContent = Math.round(v * 100) + '%';
+      if (x < 1) requestAnimationFrame(frame);
+      else haptic('success');
+    })(t0);
+    setTimeout(() => { if (current === 'obBuilding') showScreen('obReveal'); }, TOTAL + 700);
   };
 
   // -- Screen 9: Reveal ------------------------------------------------------
