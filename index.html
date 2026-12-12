@@ -3634,8 +3634,43 @@ function showLevelUp(level) {
   shareBtn.onclick = () => {
     navigator.share({ text: `I just reached level ${level} on WinLife.`, url: 'https://simonbu31.github.io/WinLife/' }).catch(() => {});
   };
-  document.getElementById('levelupGoBtn').onclick = () => o.classList.remove('show');
+  document.getElementById('levelupGoBtn').onclick = () => {
+    o.classList.remove('show');
+    // Happy moment, screen just closed: ask for an App Store rating.
+    setTimeout(() => maybeAskForReview(level), 700);
+  };
   o.classList.add('show');
+}
+
+// Native App Store rating prompt (iOS only, via @capacitor-community/in-app-review).
+// Asked after closing a level-up screen, from level 2 on, once the user has
+// shown up on at least 3 different days, and at most once every 60 days on
+// this device. Apple itself caps the sheet at 3 times a year and may show
+// nothing; the app never knows whether it appeared or what was rated.
+// Device-only marker (not in KEYS, not synced).
+const REVIEW_ASKED_KEY = 'lifeRPG_review_asked';
+const REVIEW_MIN_LEVEL = 2;
+const REVIEW_MIN_DAYS = 3;
+const REVIEW_GAP_DAYS = 60;
+function reviewPromptDue(level, now) {
+  if (level < REVIEW_MIN_LEVEL) return false;
+  const last = Number(localStorage.getItem(REVIEW_ASKED_KEY) || 0);
+  if (last && (now - last) < REVIEW_GAP_DAYS * 86400000) return false;
+  const log = JSON.parse(localStorage.getItem(KEYS.log) || '{}');
+  const activeDays = Object.keys(log).filter(k => Object.values(log[k] || {}).some(v => v === true)).length;
+  return activeDays >= REVIEW_MIN_DAYS;
+}
+function maybeAskForReview(level) {
+  try {
+    const cap = window.Capacitor;
+    const plugin = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.InAppReview;
+    if (!plugin) return;
+    const now = Date.now();
+    if (!reviewPromptDue(level, now)) return;
+    localStorage.setItem(REVIEW_ASKED_KEY, String(now));
+    track('review_prompt_requested', { level });
+    Promise.resolve(plugin.requestReview()).catch(() => {});
+  } catch (_) {}
 }
 
 /* ================================================================
