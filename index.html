@@ -828,7 +828,9 @@
   .onboarding-overlay.hidden { display: none; }
 
   #authOverlay { z-index: 1100; display: flex; }
-  #referralModal { z-index: 1200; }
+  #referralModal, #feedbackModal { z-index: 1200; }
+  .feedback-kinds { margin: 4px 0 10px; }
+  #feedbackContact { margin-top: 10px; }
   #authOverlay.hidden { display: none; }
 
   .missions-empty { grid-column: 1 / -1; padding: 24px 4px; display: flex; flex-direction: column; gap: 16px; color: var(--text-dim); font-size: 15px; line-height: 1.5; }
@@ -1757,6 +1759,7 @@
         <p class="paywall-trial-note" id="paywallTrialNote"></p>
         <div class="paywall-links">
           <button class="paywall-link" id="paywallReferralBtn">Referral code</button><span>&middot;</span>
+          <button class="paywall-link" id="paywallFeedbackBtn">Questions?</button><span>&middot;</span>
           <button class="paywall-link" id="paywallRedeemCodeBtn">Redeem code</button><span>&middot;</span>
           <button class="paywall-link" id="paywallRestoreBtn">Restore</button><span>&middot;</span>
           <a class="paywall-link" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank">Terms</a><span>&middot;</span>
@@ -1830,6 +1833,16 @@
     </div>
 
     <div class="settings-group">
+      <span class="settings-title">Help shape WinLife</span>
+      <div class="settings-card">
+        <button class="settings-action" id="feedbackBtn">
+          <span class="settings-row-text"><span>Send feedback</span><span class="settings-row-sub">Ideas, bugs, anything. I read every message.</span></span>
+          <span class="settings-row-value">&rsaquo;</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-group">
       <span class="settings-title">Data</span>
       <div class="settings-card">
         <button class="settings-action" id="exportBtn">
@@ -1845,9 +1858,8 @@
     </div>
 
     <div class="settings-footer">
-      <button class="settings-footer-link" id="feedbackBtn">Report a bug</button>
       <button class="settings-footer-link settings-danger" id="deleteAccountBtn">Delete account</button>
-      <span class="settings-version">WinLife 2.0</span>
+      <span class="settings-version" id="settingsVersion">WinLife</span>
     </div>
   </div>
 </div>
@@ -1868,9 +1880,15 @@
 
 <div class="feedback-modal hidden" id="feedbackModal">
   <div class="feedback-box">
-    <div class="feedback-title">Report a bug</div>
-    <p class="feedback-sub">What went wrong? Be as specific as you can.</p>
-    <textarea class="feedback-textarea" id="feedbackText" placeholder="Describe the issue..." rows="4"></textarea>
+    <div class="feedback-title">Send feedback</div>
+    <p class="feedback-sub">What should be better, what is missing, what broke? Every message goes straight to the developer.</p>
+    <div class="ob-chips feedback-kinds" id="feedbackKinds">
+      <button class="ob-domain-chip ob-chip selected" data-kind="idea" type="button">Idea</button>
+      <button class="ob-domain-chip ob-chip" data-kind="bug" type="button">Something broke</button>
+      <button class="ob-domain-chip ob-chip" data-kind="other" type="button">Other</button>
+    </div>
+    <textarea class="feedback-textarea" id="feedbackText" placeholder="Tell me what you think..." rows="5" maxlength="4000"></textarea>
+    <input class="ob-input ob-input-sm" id="feedbackContact" type="email" placeholder="Email for a reply (optional)" maxlength="200" autocomplete="email">
     <div class="feedback-error" id="feedbackError"></div>
     <div class="feedback-actions">
       <button class="ob-skip" id="feedbackCancel">Cancel</button>
@@ -2200,6 +2218,8 @@ const KEYS = {
 };
 
 // Device-only flags, deliberately kept out of KEYS (not synced/exported)
+// Shown in Settings and sent with feedback. Bump together with MARKETING_VERSION.
+const APP_VERSION = '2.2';
 const OFFLINE_KEY = 'lifeRPG_offline'; // '1' once the player chose "Play offline"
 let _isSignedIn = false;               // set by the entry point when a Supabase session exists
 
@@ -5237,6 +5257,7 @@ function init() {
     document.getElementById('settingsGoalsSub').textContent = setup.columns.map(c => c.label).filter(Boolean).join(' · ');
   }
 
+  document.getElementById('settingsVersion').textContent = 'WinLife ' + APP_VERSION;
   function openSettings()  { settingsDrawer.classList.add('open'); refreshPremiumBtn(); refreshAccountBtns(); refreshSettingsSummary(); }
   function closeSettings() { settingsDrawer.classList.remove('open'); settingsBackdrop.classList.remove('open'); }
 
@@ -5248,7 +5269,14 @@ function init() {
   window.refreshSettingsSummary = refreshSettingsSummary;
 
   document.getElementById('signOutBtn').addEventListener('click', async () => {
-    if (_isSignedIn && sb) await sb.auth.signOut();
+    if (!_isSignedIn) {
+      // Offline player: create an account (or sign in) right here instead of
+      // reloading into the "Welcome back" sign-in wall.
+      closeSettings();
+      if (sb) offerAccount();
+      return;
+    }
+    if (sb) await sb.auth.signOut();
     localStorage.removeItem(OFFLINE_KEY); // next launch shows the sign-in screen
     closeSettings();
     location.reload();
@@ -5370,11 +5398,35 @@ function init() {
   const feedbackSubmit  = document.getElementById('feedbackSubmit');
   const feedbackCancel  = document.getElementById('feedbackCancel');
 
-  document.getElementById('feedbackBtn').addEventListener('click', () => {
-    closeSettings();
-    feedbackModal.classList.remove('hidden');
-    feedbackText.focus();
+  const feedbackContact = document.getElementById('feedbackContact');
+  const feedbackKinds   = document.getElementById('feedbackKinds');
+  let feedbackKind = 'idea', feedbackSource = 'settings', feedbackScreen = 'app';
+
+  feedbackKinds.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kind]');
+    if (!b) return;
+    feedbackKind = b.dataset.kind;
+    feedbackKinds.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('selected', x === b));
+    feedbackText.placeholder = feedbackKind === 'bug' ? 'What happened, and what did you expect?' : 'Tell me what you think...';
   });
+
+  // Open the feedback form from anywhere (settings, paywall).
+  window.openFeedback = async function (source) {
+    feedbackSource = source || 'settings';
+    feedbackScreen = window.currentScreenName ? window.currentScreenName() : 'app';
+    if (feedbackSource === 'settings') closeSettings();
+    feedbackModal.classList.remove('hidden');
+    track('feedback_opened', { source: feedbackSource });
+    try {
+      if (!feedbackContact.value && _isSignedIn && sb) {
+        const { data: { user } } = await sb.auth.getUser();
+        if (user && user.email) feedbackContact.value = user.email;
+      }
+    } catch (_) {}
+    feedbackText.focus();
+  };
+  document.getElementById('feedbackBtn').addEventListener('click', () => window.openFeedback('settings'));
+  document.getElementById('paywallFeedbackBtn').addEventListener('click', () => window.openFeedback('paywall'));
 
   function closeFeedback() {
     feedbackModal.classList.add('hidden');
@@ -5386,26 +5438,51 @@ function init() {
 
   feedbackCancel.addEventListener('click', closeFeedback);
 
+  // Context that helps to understand a message (no habit names or texts).
+  function feedbackMeta() {
+    const meta = { app_version: APP_VERSION, source: feedbackSource, screen: feedbackScreen };
+    try {
+      const cap = window.Capacitor;
+      meta.platform = cap && cap.isNativePlatform && cap.isNativePlatform() ? 'ios' : 'web';
+      const pl = JSON.parse(localStorage.getItem(KEYS.player) || 'null');
+      if (pl) meta.level = pl.level;
+      const st = JSON.parse(localStorage.getItem(KEYS.setup) || 'null');
+      if (st) { meta.habits = (st.habits || []).length; meta.goals = (st.missions || []).length; }
+      meta.pro = !!isPremiumUser();
+      meta.signed_in = !!_isSignedIn;
+      meta.lang = navigator.language;
+    } catch (_) {}
+    return meta;
+  }
+
   feedbackSubmit.addEventListener('click', async () => {
     const msg = feedbackText.value.trim();
-    if (!msg) { feedbackError.textContent = 'Please describe the issue.'; return; }
+    if (!msg) { feedbackError.textContent = 'Please write a few words first.'; return; }
+    const contact = feedbackContact.value.trim();
+    if (contact && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) { feedbackError.textContent = 'That email does not look right (or leave it empty).'; return; }
+    if (!sb) { feedbackError.textContent = 'No connection right now. Please try again when you are online.'; return; }
 
     feedbackSubmit.textContent = '...';
     feedbackSubmit.disabled = true;
     feedbackError.textContent = '';
 
     try {
-      const { data: { user } } = sb ? await sb.auth.getUser() : { data: { user: null } };
-      const { error } = await sb.from('feedback').insert({
-        user_id: user?.id || null,
+      let userId = null;
+      try { const { data: { user } } = await withTimeout(sb.auth.getUser(), 4000); userId = user?.id || null; } catch (_) {}
+      const { error } = await withTimeout(sb.from('feedback').insert({
+        user_id: userId,
         message: msg,
-      });
+        kind: feedbackKind,
+        contact: contact || null,
+        meta: feedbackMeta(),
+      }), 8000);
       if (error) { console.error('Feedback error:', error); throw error; }
+      track('feedback_sent', { kind: feedbackKind, source: feedbackSource, with_contact: !!contact });
       closeFeedback();
-      showBonusToast('Bug reported - thanks! 🙏');
+      showBonusToast('Thanks! Message received 🙏');
     } catch(e) {
       console.error('Feedback catch:', e);
-      feedbackError.textContent = 'Failed to send: ' + e.message;
+      feedbackError.textContent = 'Could not send it: ' + (e && e.message ? e.message : 'network error') + '. Please try again.';
       feedbackSubmit.textContent = 'Send ->';
       feedbackSubmit.disabled = false;
     }
