@@ -829,6 +829,11 @@
 
   #authOverlay { z-index: 1100; display: flex; }
   #referralModal, #feedbackModal { z-index: 1200; }
+  .paywall-error-help { display: inline; margin-left: 4px; text-decoration: underline; color: inherit; }
+  .ob-goal-status { font-size: 12px; color: var(--text-dim); }
+  .ob-goal-status.missing { color: var(--amber); }
+  .ob-tip { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-card); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+  .ob-tip b { color: var(--text-primary); }
   .feedback-kinds { margin: 4px 0 10px; }
   #feedbackContact { margin-top: 10px; }
   #authOverlay.hidden { display: none; }
@@ -1666,8 +1671,9 @@
     <div class="ob-inner">
       <div class="ob-eyebrow">Every day</div>
       <h2 class="ob-title">What will you do daily to get there?</h2>
-      <p class="ob-sub">Small is fine. Each habit counts towards its goal.</p>
+      <p class="ob-sub">Give every goal at least one daily habit. A goal with a concrete action behind it is far more likely to happen.</p>
       <div id="obHabitsList"></div>
+      <p class="ob-tip"><b>Pro tip:</b> start small. One or two habits per goal that you actually do beat five you drop after a week.</p>
       <p class="feedback-error" id="obHabitsError"></p>
       <button class="ob-btn" id="obHabitsNext">Continue</button>
     </div>
@@ -2820,6 +2826,7 @@ function applyCustomerInfo(info) {
   const ent = info.entitlements && info.entitlements.active && info.entitlements.active[RC_ENTITLEMENT];
   _rcActive = !!ent;
   _rcProductId = ent ? ent.productIdentifier : null;
+  if (ent && ent.willRenew === false) { try { cancelTrialReminder(); } catch (e) {} }
   if (ent) {
     _premiumCache = { active: true, expiresAt: ent.expirationDate || null };
     localStorage.setItem(KEYS.premium, JSON.stringify(_premiumCache));
@@ -2938,6 +2945,27 @@ async function purchasePro(productId) {
   }
 }
 
+// Turns StoreKit/RevenueCat errors into something a person can act on.
+// RevenueCat codes: 2 store problem, 3 purchase not allowed, 5 product not
+// available, 10 network, 15 already in progress, 20 payment pending.
+function purchaseErrorHelp(e) {
+  const code = e && e.code != null ? String(e.code) : '';
+  const msg = String((e && e.message) || '');
+  if (code === '20' || /pending|deferred/i.test(msg)) return { kind: 'pending',
+    text: 'Almost there: Apple still needs you to confirm the payment (for example in Settings or your banking app). Pro unlocks by itself once it goes through.' };
+  if (code === '10' || /network|internet|offline|connection/i.test(msg)) return { kind: 'network',
+    text: 'No connection to the App Store. Check your internet and tap the button again.' };
+  if (code === '3' || /not allowed|not authorized|restricted/i.test(msg)) return { kind: 'not_allowed',
+    text: 'Purchases are turned off on this iPhone. Check Settings > Screen Time > Content & Privacy > App Store Purchases, then try again.' };
+  if (code === '15' || /in progress/i.test(msg)) return { kind: 'in_progress',
+    text: 'A purchase is still running. Give it a moment, then tap the button again.' };
+  if (code === '5') return { kind: 'unavailable',
+    text: 'This plan is not available right now. Please try again in a few minutes.' };
+  if (code === '2' || /app store|store problem|storekit/i.test(msg)) return { kind: 'store',
+    text: 'The App Store could not finish the purchase. This is usually the payment method: open Settings > your name > Payment & Shipping, check it, then tap the button again.' };
+  return { kind: 'other', text: (msg ? msg + ' ' : '') + 'Please try again. If it keeps failing, check your payment method in Settings > your name > Payment & Shipping.' };
+}
+
 async function restorePurchasesFlow() {
   const P = await rcReady();
   const res = await P.restorePurchases();
@@ -2994,7 +3022,7 @@ async function loadPaywallPrices() {
 // Prices and free-trial info per product id, filled by loadPaywallPrices().
 // Static defaults so the paywall reads right before the store answers.
 const paywallPriceInfo = {
-  winlife_pro_monthly:  { priceString: '€3.99', trial: { label: 'week', length: '1 week' } },
+  winlife_pro_monthly:  { priceString: '€3.99', trial: { label: 'week', length: '1 week', days: 7 } },
   winlife_pro_lifetime: { priceString: '€29.99' },
 };
 
@@ -3002,9 +3030,11 @@ const paywallPriceInfo = {
 function introLength(intro) {
   const unit = String(intro.periodUnit || 'DAY').toLowerCase();
   const count = (intro.periodNumberOfUnits || 1) * (intro.cycles || 1);
+  const perUnit = { day: 1, week: 7, month: 30, year: 365 }[unit] || 1;
   return {
     label: count === 1 ? unit : `${count} ${unit}s`,
     length: count === 1 ? `1 ${unit}` : `${count} ${unit}s`,
+    days: count * perUnit,
   };
 }
 
@@ -3317,6 +3347,10 @@ function saveState(player, habits, log) {
 const REMINDER_KEY          = 'lifeRPG_reminder';
 const REMINDER_NOTIF_ID     = 1001; // daily reminder
 const STREAK_NOTIF_ID       = 1002; // streak-protection reminder
+const TRIAL_NOTIF_ID        = 1003; // "free week ends in 2 days" reminder
+const TRIAL_REMINDER_KEY    = 'lifeRPG_trial_reminder'; // device-only: { at } of the scheduled reminder
+const TRIAL_REMINDER_DAYS_BEFORE = 2;
+const TRIAL_REMINDER_HOUR   = 18;
 const REMINDER_DEFAULT      = { enabled: true, hour: 12, minute: 0 };
 const STREAK_RISK_THRESHOLD = 3;
 const STREAK_RISK_HOUR      = 18;
@@ -3367,6 +3401,44 @@ async function scheduleDailyReminder(hour, minute) {
     }]
   });
   return true;
+}
+
+// Trial reminder promised on the paywall: 2 days before the free trial ends,
+// at 18:00. Apple only lets you cancel up to 24 h before the end, so this
+// leaves enough time. Returns the Date it was scheduled for, or null.
+function trialReminderDate(trialDays, start) {
+  if (!trialDays || trialDays <= TRIAL_REMINDER_DAYS_BEFORE) return null;
+  const d = new Date(start || Date.now());
+  d.setDate(d.getDate() + trialDays - TRIAL_REMINDER_DAYS_BEFORE);
+  d.setHours(TRIAL_REMINDER_HOUR, 0, 0, 0);
+  return d;
+}
+async function scheduleTrialReminder(trialDays, priceString) {
+  const at = trialReminderDate(trialDays);
+  if (!at) return null;
+  localStorage.setItem(TRIAL_REMINDER_KEY, JSON.stringify({ at: at.toISOString() }));
+  const ln = getLocalNotifications();
+  if (!ln || !isNativeApp()) return at;
+  try {
+    const perm = await ln.requestPermissions();
+    if (perm.display !== 'granted') return at;
+    await cancelReminderNotification(TRIAL_NOTIF_ID);
+    await ln.schedule({
+      notifications: [{
+        id: TRIAL_NOTIF_ID,
+        title: 'Your free week ends in 2 days',
+        body: `Keep going and WinLife Pro continues at ${priceString || 'the monthly price'}. Nothing to do. To cancel: Settings > your name > Subscriptions.`,
+        schedule: { at, allowWhileIdle: true }
+      }]
+    });
+  } catch (e) { console.warn('Trial reminder schedule error:', e); }
+  return at;
+}
+// Trial already cancelled (will not renew): the reminder is no longer needed.
+async function cancelTrialReminder() {
+  if (!localStorage.getItem(TRIAL_REMINDER_KEY)) return;
+  localStorage.removeItem(TRIAL_REMINDER_KEY);
+  await cancelReminderNotification(TRIAL_NOTIF_ID);
 }
 
 // Applies the "on at 12:00" default exactly once, the first time this
@@ -4922,8 +4994,19 @@ function runOnboarding(onComplete) {
         const sg = goal ? sugg(d).goals.find(x => x.label === goal) : null;
         const suggested = sg ? sg.habits : sugg(d).habits;
         const g = group(goal || d, goal ? d : 'For this area');
+        const status = document.createElement('div');
+        status.className = 'ob-goal-status';
+        const paint = () => {
+          const n = habitsByGoal[key].length;
+          status.classList.toggle('missing', !n);
+          status.textContent = n ? `\u2713 ${n} ${n === 1 ? 'habit' : 'habits'}` : 'No habit yet - pick at least one';
+        };
+        paint();
+        g.appendChild(status);
         const labels = [...suggested, ...habitsByGoal[key].filter(v => !suggested.includes(v))];
-        g.appendChild(chipRow(labels, habitsByGoal[key], (label, adding) => adding ? canAddHabit(label) : true));
+        const row = chipRow(labels, habitsByGoal[key], (label, adding) => adding ? canAddHabit(label) : true);
+        row.addEventListener('click', () => setTimeout(paint, 0));
+        g.appendChild(row);
         g.appendChild(ownRow('Your own habit...', (v) => {
           if (habitsByGoal[key].includes(v) || !canAddHabit(v)) return;
           habitsByGoal[key].push(v);
@@ -4933,7 +5016,29 @@ function runOnboarding(onComplete) {
       });
     });
   };
-  document.getElementById('obHabitsNext').addEventListener('click', () => { flushOwnInputs('obHabits'); showScreen('obCommit'); });
+  // Goals without a habit: one soft reminder on Continue, a second tap goes on.
+  let habitNudgeShown = false;
+  function goalsWithoutHabit() {
+    let n = 0;
+    selectedDomains.forEach(d => (goalsByDomain[d] || []).forEach(goal => {
+      if (!(habitsByGoal[`${d}::${goal}`] || []).length) n++;
+    }));
+    return n;
+  }
+  document.getElementById('obHabitsNext').addEventListener('click', () => {
+    flushOwnInputs('obHabits');
+    const missing = goalsWithoutHabit();
+    if (missing && !habitNudgeShown) {
+      habitNudgeShown = true;
+      habitsErr.textContent = `${missing} ${missing === 1 ? 'goal has' : 'goals have'} no habit yet. Add one, or tap Continue again to go on.`;
+      track('onboarding_habit_nudge', { goals_without_habit: missing, habits: habitTotal() });
+      const first = document.querySelector('#obHabitsList .ob-goal-status.missing');
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    habitsErr.textContent = '';
+    showScreen('obCommit');
+  });
 
   // -- Screen 7: Check-in time + pledge --------------------------------------------
   const holdBtn = document.getElementById('obHoldBtn');
@@ -5509,7 +5614,9 @@ function init() {
     const showTl = paywallHard && paywallSelectedProduct === IAP_PRODUCTS.monthly && info.trial;
     tl.classList.toggle('show', !!showTl);
     if (showTl) {
+      const remindIn = info.trial.days > TRIAL_REMINDER_DAYS_BEFORE ? info.trial.days - TRIAL_REMINDER_DAYS_BEFORE : 0;
       tl.innerHTML = `<div class="paywall-timeline-row"><b>Today</b><span>Full access to your system</span></div>`
+        + (remindIn ? `<div class="paywall-timeline-row"><b>Day ${remindIn}</b><span>We remind you that your free week ends soon.</span></div>` : '')
         + `<div class="paywall-timeline-row"><b>In ${escHtml(info.trial.length)}</b><span>${escHtml(info.priceString)} / month starts. Cancel before and you pay nothing.</span></div>`;
     }
     if (paywallSelectedProduct === IAP_PRODUCTS.lifetime) {
@@ -5520,7 +5627,7 @@ function init() {
     const trial = info.trial;
     paywallSubscribeBtn.textContent = trial ? `Start free ${trial.label}` : 'Continue';
     note.textContent = trial
-      ? `Free for ${trial.length}, then ${info.priceString} / month. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends and you won't be charged.`
+      ? `Free for ${trial.length}, then ${info.priceString} / month. We'll remind you 2 days before it ends. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends and you won't be charged.`
       : '';
   }
 
@@ -5620,16 +5727,43 @@ function init() {
       const bought = await purchasePro(paywallSelectedProduct);
       if (!bought) { track('paywall_purchase_cancelled', { product: pwProduct, hard: pwHard }); return; } // user closed Apple's sheet
       track('paywall_purchased', { product: pwProduct, hard: pwHard });
+      const pwInfo = paywallPriceInfo[pwProduct] || {};
+      if (pwProduct === IAP_PRODUCTS.monthly && pwInfo.trial && pwInfo.trial.days) {
+        scheduleTrialReminder(pwInfo.trial.days, pwInfo.priceString).then(at => { if (at) track('trial_reminder_scheduled', { days: pwInfo.trial.days }); });
+      }
       closePaywall();
       refreshPremiumBtn();
       showBonusToast('Welcome to WinLife Pro ⭐');
       renderStatsPage(player, habits, log); // re-render so the Progress page reflects the unlocked history immediately
     } catch(e) {
-      paywallError.textContent = e.message || 'Purchase failed. Please try again.';
-      track('paywall_purchase_failed', { product: pwProduct, hard: pwHard, error: String(e.message || '').slice(0, 80) });
+      const help = purchaseErrorHelp(e);
+      paywallError.innerHTML = escHtml(help.text) + ' <button class="paywall-link paywall-error-help" type="button" data-pw-help>Need help?</button>';
+      track('paywall_purchase_failed', { product: pwProduct, hard: pwHard, kind: help.kind, code: e && e.code != null ? String(e.code) : null, error: String((e && e.message) || '').slice(0, 80) });
     } finally {
       updatePaywallCta();
       paywallSubscribeBtn.disabled = false;
+    }
+  });
+
+  paywallError.addEventListener('click', (e) => {
+    if (e.target.closest('[data-pw-help]') && window.openFeedback) window.openFeedback('paywall_error');
+  });
+
+  // Coming back to the app while the paywall is open (e.g. after confirming a
+  // payment method in Settings): ask RevenueCat again, so a purchase that went
+  // through unlocks right away, and never leave the button stuck on "...".
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || paywallOverlay.classList.contains('hidden')) return;
+    try {
+      const P = getPurchasesPlugin();
+      if (P && _rcReady) { await _rcReady; const res = await P.getCustomerInfo(); applyCustomerInfo(res && res.customerInfo); }
+    } catch (e) {}
+    if (paywallOverlay.classList.contains('hidden')) return;
+    if (paywallSubscribeBtn.disabled) {
+      paywallSubscribeBtn.disabled = false;
+      updatePaywallCta();
+      paywallError.textContent = 'If you finished the purchase outside the app, tap Restore below.';
+      track('paywall_resume_unstuck', { hard: paywallHard });
     }
   });
 
