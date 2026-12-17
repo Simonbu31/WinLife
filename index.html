@@ -4636,14 +4636,27 @@ function initNavigation(onPageChange) {
   tabs.forEach(t => t.addEventListener('click', () => goTo(parseInt(t.dataset.page))));
 
   // Swipe detection
+  // A swipe that starts inside something that scrolls sideways (the heatmap)
+  // scrolls that element and never switches the page.
+  let navInScroller = false;
+  function inSideScroller(el) {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 1) {
+        const ox = getComputedStyle(el).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+    }
+    return false;
+  }
   document.addEventListener('touchstart', (e) => {
     navStartX = e.touches[0].clientX;
     navStartY = e.touches[0].clientY;
     navDragging = false;
+    navInScroller = inSideScroller(e.target);
   }, { passive: true });
 
   document.addEventListener('touchend', (e) => {
-    if (navDragging) return;
+    if (navDragging || navInScroller) return;
     const dx = e.changedTouches[0].clientX - navStartX;
     const dy = e.changedTouches[0].clientY - navStartY;
     if (Math.abs(dx) > Math.abs(dy) * SWIPE_DIRECTION_RATIO && Math.abs(dx) > 60) {
