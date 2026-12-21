@@ -2765,7 +2765,8 @@ const habitLogic = {
     const yesterday  = habitLogic.yesterdayKey();
     const today      = habitLogic.todayKey();
     const d2 = new Date(); d2.setDate(d2.getDate() - 2);
-    const twoDaysAgo = d2.toISOString().slice(0, 10);
+    // Local date like todayKey(); toISOString() is UTC and lands on the wrong day at night.
+    const twoDaysAgo = `${d2.getFullYear()}-${String(d2.getMonth()+1).padStart(2,'0')}-${String(d2.getDate()).padStart(2,'0')}`;
     if (log[yesterday]?.[id]) return { log, habits };
     const newLog = { ...log, [yesterday]: { ...(log[yesterday] || {}), [id]: true } };
     const ex = habits[id] || { streak: 0, lastCompleted: null };
