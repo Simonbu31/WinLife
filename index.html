@@ -355,6 +355,71 @@
   }
 
   /* ============================================================
+     DAY WON: full-screen moment when the last habit of the day is done
+     (see showDayWon). Chevron charges up, takes off, the screen turns gold.
+     Every element's own style is its finished look; animations only add
+     the entrance.
+     ============================================================ */
+  .daywon { position: fixed; inset: 0; z-index: 998; display: none; overflow: hidden; background: #000; color: #1A1206; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .daywon.show { display: block; animation: dwIn 160ms ease; }
+  .daywon.out { opacity: 0; transform: scale(1.04); transition: opacity 280ms ease, transform 280ms ease; pointer-events: none; }
+  .daywon-gold { position: absolute; inset: 0; background: #D9B26A; clip-path: circle(150% at 50% 50%); }
+  .daywon-gold svg { position: absolute; left: 50%; bottom: 0; width: max(100%, 560px); height: 82%; transform: translateX(-50%); }
+  .daywon-rocket { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; opacity: 0; }
+  .daywon-rocket svg { width: 120px; height: 120px; display: block; }
+  .daywon-rocket i { position: absolute; top: 84px; width: 5px; height: 220px; border-radius: 3px; background: linear-gradient(#E8C47F, rgba(196,149,106,0)); opacity: 0; }
+  .daywon-rocket i:nth-of-type(1) { left: 26px; } .daywon-rocket i:nth-of-type(2) { left: 57px; } .daywon-rocket i:nth-of-type(3) { left: 89px; }
+  .daywon-sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .daywon-body { position: relative; height: 100%; max-width: 440px; margin: 0 auto; box-sizing: border-box; padding: calc(5vh + 20px + env(safe-area-inset-top)) 24px calc(4vh + 16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: space-between; }
+  .daywon-title { margin: 0; font-size: min(25vw, 13vh, 112px); line-height: 0.88; font-weight: 700; letter-spacing: -0.045em; }
+  .daywon-title span { display: block; transform-origin: 0 60%; }
+  .daywon-count { text-align: center; }
+  .daywon-num { font-size: min(56vw, 28vh, 250px); line-height: 0.86; font-weight: 700; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+  .daywon-num.long { font-size: min(44vw, 24vh, 200px); }
+  .daywon-label { margin-top: 14px; font-size: 24px; line-height: 1.2; font-weight: 600; }
+  .daywon-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .daywon-day { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
+  .daywon-dot { width: min(40px, 11vw); height: min(40px, 11vw); border-radius: 50%; box-sizing: border-box; border: 2.5px solid rgba(26,18,6,0.35); display: flex; align-items: center; justify-content: center; }
+  .daywon-dot.won { border: 0; background: #1A1206; color: #E8C47F; }
+  .daywon-dot svg { width: 48%; height: 48%; }
+  .daywon-close { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .daywon.show .daywon-rocket { animation: dwRocket 1050ms linear both; }
+    .daywon.show .daywon-rocket i { animation: dwTrail 1050ms linear both; }
+    .daywon.show .daywon-gold { animation: dwGold 480ms cubic-bezier(.3,0,.15,1) 840ms both; }
+    .daywon.show .daywon-gold svg { animation: dwBeam 900ms cubic-bezier(.12,.9,.25,1) 900ms both; }
+    .daywon.show .daywon-body { animation: dwShake 380ms linear 1120ms, dwShake 420ms linear 1330ms; }
+    .daywon.show .daywon-title span { animation: dwSlam 230ms cubic-bezier(.5,0,.9,.6) 910ms both; }
+    .daywon.show .daywon-title span + span { animation-delay: 1120ms; }
+    .daywon.show .daywon-count { animation: dwRise 420ms cubic-bezier(.2,1.3,.4,1) 1600ms both; }
+    .daywon.show .daywon-num.pop { animation: dwPop 420ms cubic-bezier(.2,1.5,.4,1); }
+    .daywon.show .daywon-day { animation: dwRise 340ms cubic-bezier(.2,1.3,.4,1) both; animation-delay: calc(2100ms + var(--i) * 55ms); }
+    .daywon.show .daywon-day:last-child .daywon-dot { animation: dwStamp 420ms cubic-bezier(.2,1.5,.4,1) 2700ms both; }
+  }
+  @keyframes dwIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dwRocket {
+    0%   { opacity: 0; transform: translate(0, 0) scale(0.7); }
+    12%  { opacity: 1; transform: translate(0, 0) scale(1); }
+    20%  { transform: translate(-3px, 5px) scale(1.02, .98); }
+    27%  { transform: translate(4px, 9px) scale(1.04, .96); }
+    34%  { transform: translate(-5px, 14px) scale(1.07, .92); }
+    41%  { transform: translate(5px, 19px) scale(1.1, .88); }
+    48%  { transform: translate(-6px, 24px) scale(1.14, .83); }
+    55%  { opacity: 1; transform: translate(0, 28px) scale(1.18, .78); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+    88%  { opacity: 1; transform: translate(0, -90vh) scale(.8, 1.45); }
+    100% { opacity: 0; transform: translate(0, -110vh) scale(.8, 1.45); }
+  }
+  @keyframes dwTrail { 0%, 56% { opacity: 0; transform: scaleY(.1); transform-origin: 0 0; } 68%, 88% { opacity: 1; transform: scaleY(1); transform-origin: 0 0; } 100% { opacity: 0; } }
+  @keyframes dwGold { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }
+  @keyframes dwBeam { from { transform: translateX(-50%) translateY(70%); } to { transform: translateX(-50%); } }
+  @keyframes dwSlam { from { opacity: 0; transform: scale(2.6); } 40% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
+  @keyframes dwShake { 0%, 100% { transform: none; } 15% { transform: translate(-7px, 6px); } 35% { transform: translate(6px, -5px); } 55% { transform: translate(-4px, 3px); } 75% { transform: translate(3px, -2px); } }
+  @keyframes dwRise { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+  @keyframes dwPop { 0% { transform: scale(1); } 35% { transform: scale(1.16); } 100% { transform: scale(1); } }
+  @keyframes dwStamp { from { opacity: 0; transform: scale(2.4); } to { opacity: 1; transform: scale(1); } }
+
+  /* ============================================================
      LEVEL-UP OVERLAY
      ============================================================ */
   .levelup-overlay {
@@ -2029,6 +2094,22 @@
   </div>
 </div>
 
+<div class="daywon" id="dayWon" role="dialog" aria-label="Day won">
+  <div class="daywon-rocket" aria-hidden="true">
+    <i></i><i></i><i></i>
+    <svg viewBox="0 0 96 96"><polyline points="18,66 48,30 78,66" fill="none" stroke="#E8C47F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="daywon-gold" aria-hidden="true">
+    <svg viewBox="0 0 400 700" preserveAspectRatio="none"><path d="M-70 700 200 60 470 700z" fill="#E6C487"/><path d="M-70 960 200 320 470 960z" fill="#CFA353"/></svg>
+  </div>
+  <canvas class="daywon-sparks" id="dayWonSparks" aria-hidden="true"></canvas>
+  <div class="daywon-body">
+    <h2 class="daywon-title"><span>Day</span><span>won.</span></h2>
+    <div class="daywon-count"><div class="daywon-num" id="dayWonNum"></div><div class="daywon-label" id="dayWonLabel"></div></div>
+    <div class="daywon-week" id="dayWonWeek" aria-hidden="true"></div>
+  </div>
+  <button class="daywon-close" id="dayWonClose" aria-label="Continue"></button>
+</div>
 <div class="levelup-overlay" id="levelupOverlay" role="dialog" aria-label="Level up">
   <div class="levelup-box">
     <div class="levelup-hero">
@@ -3657,6 +3738,133 @@ function showBonusToast(msg) {
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2400);
 }
 
+// ----- Day won: every habit of the day is done -----
+// Device-only (not in KEYS, not synced): the big moment plays once a day,
+// so undoing and redoing a habit only brings the small toast.
+const DAYWON_KEY = 'lifeRPG_daywon';
+const DAYWON_MILESTONES = { 7: 'One full week.', 14: 'Two full weeks.', 30: 'A full month.', 50: 'Fifty in a row.', 100: 'One hundred days.', 365: 'A full year.' };
+
+// Days in a row (ending today) with every habit done. A habit only counts
+// from the first day it was logged, so adding one never wipes the streak.
+const dayWonLogic = {
+  won(log, habitDefs, key, firstLogged) {
+    const due = habitDefs.filter(h => firstLogged[h.id] && firstLogged[h.id] <= key);
+    return due.length > 0 && due.every(h => log[key] && log[key][h.id] === true);
+  },
+  firstLogged(log) {
+    const first = {};
+    Object.keys(log).sort().forEach(k => Object.keys(log[k] || {}).forEach(id => { if (!first[id]) first[id] = k; }));
+    return first;
+  },
+  summary(log, habitDefs) {
+    const first = this.firstLogged(log);
+    const keys = statsLogic.dateKeysForRange(Object.keys(log).length + 7);
+    const flags = keys.map(({ key }) => this.won(log, habitDefs, key, first));
+    let streak = 0;
+    for (let i = flags.length - 1; i >= 0 && flags[i]; i--) streak++;
+    return { streak, week: keys.slice(-7).map(({ date }, i) => ({ letter: 'SMTWTFS'[date.getDay()], won: flags[flags.length - 7 + i] })) };
+  },
+};
+
+// Plays the moment, then calls onClosed. Tap to close, or it closes itself.
+function showDayWon(log, habitDefs, onClosed) {
+  const o = document.getElementById('dayWon');
+  const numEl = document.getElementById('dayWonNum');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { streak, week } = dayWonLogic.summary(log, habitDefs);
+  const milestone = DAYWON_MILESTONES[streak];
+  const isStreak = streak > 1;
+  const target = isStreak ? streak : 20;
+  const show = n => { numEl.textContent = isStreak ? n : '+' + n; };
+  localStorage.setItem(DAYWON_KEY, habitLogic.todayKey());
+  if (window.track) window.track('day_won', { streak });
+
+  numEl.className = 'daywon-num' + (String(target).length + (isStreak ? 0 : 1) > 2 ? ' long' : '');
+  document.getElementById('dayWonLabel').textContent = isStreak ? (milestone || 'days in a row') : 'XP bonus';
+  document.getElementById('dayWonWeek').innerHTML = week.map((d, i) =>
+    `<span class="daywon-day" style="--i:${i}"><span class="daywon-dot${d.won ? ' won' : ''}">${d.won ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>' : ''}</span>${d.letter}</span>`).join('');
+
+  const timers = [];
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const sparks = reduce ? null : dayWonSparks();
+  let closed = false;
+  const openedAt = Date.now();
+  function close() {
+    if (closed) return;
+    closed = true;
+    timers.forEach(clearTimeout);
+    o.classList.add('out');
+    setTimeout(() => {
+      o.classList.remove('show', 'out');
+      if (sparks) sparks.stop();
+      if (onClosed) onClosed();
+    }, 290);
+  }
+  // Ignore the first moment: a fast double tap must not swallow the show.
+  document.getElementById('dayWonClose').onclick = () => { if (Date.now() - openedAt > 1000) close(); };
+
+  o.classList.remove('out');
+  o.classList.add('show');
+
+  if (reduce) {
+    show(target);
+    haptic('success');
+    at(5000, close);
+    return;
+  }
+  // Counts up to the streak; long streaks start a few days before the end.
+  const from = isStreak ? Math.max(0, target - 12) : 0;
+  show(from);
+  [130, 260, 380, 490].forEach(ms => at(ms, () => haptic('light')));
+  at(850, () => { haptic('medium'); sparks.burst(0.5, 0.5, 70, 1.1); });
+  at(1140, () => { haptic('medium'); sparks.burst(0.2, 0.14, 26, 0.7); });
+  at(1350, () => { haptic('medium'); sparks.burst(0.3, 0.24, 36, 0.8); });
+  const steps = target - from;
+  const countMs = Math.min(700, 120 * steps);
+  for (let i = 1; i <= steps; i++) at(1750 + countMs * i / steps, () => show(from + i));
+  at(1760 + countMs, () => { numEl.classList.add('pop'); haptic('success'); sparks.burst(0.5, 0.55, 90, 1.2); });
+  at(2780, () => { haptic('medium'); sparks.burst(0.9, 0.9, 24, 0.6); });
+  if (milestone) [3100, 3450, 3800].forEach((ms, i) => at(ms, () => sparks.burst([0.2, 0.8, 0.5][i], [0.4, 0.35, 0.25][i], 70, 1.1)));
+  at(milestone ? 6600 : 5600, close);
+}
+
+// Gold and white sparks on the Day won canvas; draws only while some are alive.
+function dayWonSparks() {
+  const cv = document.getElementById('dayWonSparks');
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = window.innerWidth, H = window.innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const colors = ['#FFFFFF', '#FFF1C9', '#FFF1C9', '#7A4E12', '#1A1206'];
+  let parts = [], raf = 0, last = 0;
+  function frame(now) {
+    const dt = Math.min(0.04, (now - last) / 1000); last = now;
+    ctx.clearRect(0, 0, W, H);
+    parts = parts.filter(p => (p.life -= dt) > 0);
+    parts.forEach(p => {
+      const drag = Math.pow(0.12, dt);
+      p.vx *= drag; p.vy = p.vy * drag + 620 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.globalAlpha = Math.min(1, p.life / 0.35);
+      ctx.strokeStyle = p.color; ctx.lineWidth = p.size; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    raf = parts.length ? requestAnimationFrame(frame) : 0;
+  }
+  return {
+    burst(fx, fy, n, power) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, v = (260 + Math.random() * 900) * power;
+        parts.push({ x: fx * W, y: fy * H, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160 * power, life: 0.6 + Math.random() * 0.8, size: 2 + Math.random() * 3.5, color: colors[i % colors.length] });
+      }
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    },
+    stop() { cancelAnimationFrame(raf); raf = 0; parts = []; ctx.clearRect(0, 0, W, H); },
+  };
+}
+
 // Device-only marker (not in KEYS, not synced): the day of the last
 // level-up, so the next one can say what moved you since then.
 const LEVELUP_SINCE_KEY = 'lifeRPG_levelup_since';
@@ -4001,9 +4209,11 @@ function handleClick(e, state, onCommit, onRender) {
   showXPPopup(habit.xp, card);
   // First-ever win is the moment to ask for notification permission
   // (instead of right after onboarding, on top of the coach marks).
-  if (localStorage.getItem(REMINDER_KEY) === null) {
-    setTimeout(() => applyDefaultReminderIfNeeded().then(() => refreshStreakReminder(habits, log)), 1200);
-  }
+  // On a won day both this and a level-up wait until the Day won screen closes.
+  const dayWon = allDone && localStorage.getItem(DAYWON_KEY) !== habitLogic.todayKey();
+  const askReminder = localStorage.getItem(REMINDER_KEY) === null
+    ? () => applyDefaultReminderIfNeeded().then(() => refreshStreakReminder(habits, log)) : null;
+  if (askReminder && !dayWon) setTimeout(askReminder, 1200);
 
   card.classList.add('sliding-out');
 
@@ -4017,6 +4227,13 @@ function handleClick(e, state, onCommit, onRender) {
         newCard.classList.add('sliding-in');
         setTimeout(() => newCard.classList.remove('sliding-in'), 300);
       }
+    }
+    if (dayWon) {
+      setTimeout(() => showDayWon(log, getHabitDefs(), () => {
+        if (levelsGained > 0) showLevelUp(player.level);
+        if (askReminder) setTimeout(askReminder, 600);
+      }), 320);
+      return;
     }
     if (allDone) setTimeout(() => showBonusToast(), 300);
     if (levelsGained > 0) setTimeout(() => showLevelUp(player.level), 350);
