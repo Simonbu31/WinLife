@@ -3799,7 +3799,7 @@ function showDayWon(log, habitDefs, onClosed) {
     setTimeout(() => {
       o.classList.remove('show', 'out');
       if (sparks) sparks.stop();
-      if (onClosed) onClosed();
+      if (onClosed) onClosed(streak);
     }, 290);
   }
   // Ignore the first moment: a fast double tap must not swallow the show.
@@ -3930,32 +3930,34 @@ function showLevelUp(level) {
 }
 
 // Native App Store rating prompt (iOS only, via @capacitor-community/in-app-review).
-// Asked after closing a level-up screen, from level 2 on, once the user has
+// Asked after closing a level-up screen (from level 2 on) or a Day won screen
+// (from 3 won days in a row on, never together with a level-up), once the user has
 // shown up on at least 3 different days, and at most once every 60 days on
 // this device. Apple itself caps the sheet at 3 times a year and may show
 // nothing; the app never knows whether it appeared or what was rated.
 // Device-only marker (not in KEYS, not synced).
 const REVIEW_ASKED_KEY = 'lifeRPG_review_asked';
 const REVIEW_MIN_LEVEL = 2;
+const REVIEW_MIN_STREAK = 3;
 const REVIEW_MIN_DAYS = 3;
 const REVIEW_GAP_DAYS = 60;
-function reviewPromptDue(level, now) {
-  if (level < REVIEW_MIN_LEVEL) return false;
+function reviewPromptDue(level, now, streak) {
+  if (level < REVIEW_MIN_LEVEL && !(streak >= REVIEW_MIN_STREAK)) return false;
   const last = Number(localStorage.getItem(REVIEW_ASKED_KEY) || 0);
   if (last && (now - last) < REVIEW_GAP_DAYS * 86400000) return false;
   const log = JSON.parse(localStorage.getItem(KEYS.log) || '{}');
   const activeDays = Object.keys(log).filter(k => Object.values(log[k] || {}).some(v => v === true)).length;
   return activeDays >= REVIEW_MIN_DAYS;
 }
-function maybeAskForReview(level) {
+function maybeAskForReview(level, streak) {
   try {
     const cap = window.Capacitor;
     const plugin = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.InAppReview;
     if (!plugin) return;
     const now = Date.now();
-    if (!reviewPromptDue(level, now)) return;
+    if (!reviewPromptDue(level, now, streak)) return;
     localStorage.setItem(REVIEW_ASKED_KEY, String(now));
-    track('review_prompt_requested', { level });
+    track('review_prompt_requested', { level, source: streak ? 'day_won' : 'level_up' });
     Promise.resolve(plugin.requestReview()).catch(() => {});
   } catch (_) {}
 }
@@ -4231,9 +4233,10 @@ function handleClick(e, state, onCommit, onRender) {
       }
     }
     if (dayWon) {
-      setTimeout(() => showDayWon(log, getHabitDefs(), () => {
+      setTimeout(() => showDayWon(log, getHabitDefs(), (streak) => {
         if (levelsGained > 0) showLevelUp(player.level);
         if (askReminder) setTimeout(askReminder, 600);
+        else if (levelsGained === 0 && streak >= REVIEW_MIN_STREAK) setTimeout(() => maybeAskForReview(player.level, streak), 700);
       }), 320);
       return;
     }
